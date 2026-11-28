@@ -12,6 +12,8 @@
   --race:#e9ff3b;--mole:#ffb547;--quiz:#b9a4ff;--tug:#6ee7b7;--ten:#7dd3fc;--beat:#ff8fd8}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans KR",system-ui,sans-serif}
+body{background:var(--bg) url("bg.jpg") center/cover no-repeat fixed}
+section,.how{background:rgba(42,45,52,.82)!important;backdrop-filter:blur(2px)}
 header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:clamp(12px,1.6vw,22px) clamp(16px,2.4vw,36px);background:linear-gradient(90deg,var(--race),var(--mole),var(--quiz),var(--tug),var(--ten),var(--beat));color:#141414;border-bottom:6px solid #000}
 h1{font:400 clamp(30px,3.6vw,56px)/1.05 "Black Han Sans",sans-serif;margin:0}
 h1 em{font-style:normal;color:var(--pink)}
