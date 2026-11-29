@@ -953,9 +953,9 @@ async function saveToGh(){
 /* GitHub 연결 창 (저장소 이름 + 토큰) */
 function ghConnect(after){
   const g=ghCfg();
-  modal(`<h2>☁️ GitHub 연결</h2><p class="note">기록을 저장할 <b>비공개</b> 저장소와 토큰(Contents 읽기·쓰기)을 넣어 주세요. 한 번만 하면 이 PC가 기억해요.</p>
+  const mm=modal(`<h2>☁️ GitHub 연결</h2><p class="note">기록을 저장할 <b>비공개</b> 저장소와 토큰(Contents 읽기·쓰기)을 넣어 주세요. 한 번만 하면 이 PC가 기억해요.</p>
     <div><label>비공개 저장소 (사용자/저장소)</label><input id="mRepo" value="${esc(g.repo)}"></div>
-    <div><label>토큰</label><input id="mTok" type="password" autocomplete="off" placeholder="github_pat_…"></div>`,async m=>{
+    <div><label>토큰</label><div class="row" style="gap:6px"><input id="mTok" type="password" autocomplete="off" value="${esc(g.token)}" placeholder="github_pat_…" style="flex:1;min-width:0;font-family:monospace;font-size:14px"><button class="mini" id="mEye" style="flex:none">👁 보기</button><button class="mini" id="mCopy" style="flex:none">📋 복사</button></div></div>`,async m=>{
     const repo=m.querySelector("#mRepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/+$/,"");
     const tok=m.querySelector("#mTok").value.trim();
     if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast("저장소는 '사용자/저장소' 형식으로 써 주세요");return false}
@@ -964,6 +964,13 @@ function ghConnect(after){
     try{await ghCheck()}catch(e){store.del(GHKEY);toast(e.status===401?"⚠️ 토큰이 맞지 않아요":e.status===404||e.status===403?"⚠️ 저장소를 찾을 수 없어요 (이름·토큰 권한 확인)":"⚠️ GitHub에 연결하지 못했어요");return false}
     toast("☁️ GitHub에 연결했어요");if(after)after();
   });
+  tokTools(mm,"#mTok","#mEye","#mCopy");
+}
+/* 토큰 보기/숨기기·복사 */
+function tokTools(root,inp,eye,cp){const i=root.querySelector(inp),e=root.querySelector(eye),c=root.querySelector(cp);if(!i)return;
+  e.addEventListener("click",ev=>{ev.preventDefault();const show=i.type==="password";i.type=show?"text":"password";e.textContent=show?"🙈 숨기기":"👁 보기"});
+  c.addEventListener("click",async ev=>{ev.preventDefault();const v=i.value.trim();if(!v){toast("복사할 토큰이 없어요");return}
+    try{await navigator.clipboard.writeText(v);toast("토큰을 복사했어요")}catch(x){i.type="text";i.select();toast("Ctrl+C로 복사해 주세요")}});
 }
 /* ---- GitHub 비공개 저장소 동기화 ---- */
 const GHKEY="bell-gh";
@@ -1030,7 +1037,7 @@ function histModal(view){
   const ghBox=()=>{const g=ghCfg();
     return `<details class="card sec" style="padding:12px;margin:0" ${ghOn()&&!rErr?"":"open"}><summary style="font-weight:900;cursor:pointer">☁️ GitHub 저장 ${ghOn()?(rErr?`<span style="color:#c0392b">· ${rErr}</span>`:`<span style="color:var(--ok)">· 연결됨 (${esc(g.repo)})</span>`):"<span class='note'>· 연결 안 됨 (이 PC에만 저장)</span>"}</summary>
       <div><label>비공개 저장소 (사용자/저장소)</label><input id="ghRepo" value="${esc(g.repo)}" style="margin:0"></div>
-      <div><label>토큰 (Contents 읽기·쓰기 권한)</label><input id="ghTok" type="password" autocomplete="off" placeholder="${g.token?"저장됨 · 바꾸려면 새로 입력":"github_pat_…"}" style="margin:0"></div>
+      <div><label>토큰 (Contents 읽기·쓰기 권한)</label><div class="row" style="gap:6px"><input id="ghTok" type="password" autocomplete="off" value="${esc(g.token)}" placeholder="github_pat_…" style="margin:0;flex:1;min-width:0;font-family:monospace;font-size:14px"><button class="mini" id="ghEye" style="flex:none">👁 보기</button><button class="mini" id="ghCopy" style="flex:none">📋 복사</button></div></div>
       <div class="big2"><button class="btn" id="ghSave" style="font-size:17px">연결 저장</button>${g.token?'<button class="btn sub" id="ghOff" style="font-size:17px">연결 끊기</button>':"<span></span>"}</div>
       <p class="note">토큰은 이 PC 브라우저에만 저장돼요. 공용 PC라면 끝나고 '연결 끊기'를 눌러 주세요.</p></details>`};
   const draw=async v=>{
@@ -1075,6 +1082,7 @@ function histModal(view){
         histPut(histAll().map(r=>({...r,unsync:1})));
         await loadRemote();
         if(rErr)toast("⚠️ "+rErr);else toast("☁️ GitHub에 연결했어요");draw()});
+      tokTools(m,"#ghTok","#ghEye","#ghCopy");
       const off=m.querySelector("#ghOff");if(off)off.addEventListener("click",()=>{if(!confirm("GitHub 연결을 끊을까요? (저장소의 기록은 그대로 남아요)"))return;
         store.del(GHKEY);remote=null;rErr="";histPut(histAll().map(r=>{delete r.unsync;return r}));draw()});
     }
