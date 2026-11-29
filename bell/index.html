@@ -175,6 +175,15 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:2px}
 .modal{position:fixed;inset:0;background:rgba(28,29,63,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
 .modal .card{width:min(440px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .modal.hist .card>*{flex-shrink:0}
+.rvws{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rvw{display:flex;gap:10px;align-items:flex-start;border-top:1px solid #eee;padding-top:8px;text-align:left}
+.rvw>b{font-size:20px;flex:none}.rvw p{margin:0;font-weight:700;font-size:15px}.rvw small{color:var(--mut)}
+.rvw.no small b,.rvw.none small b{color:var(--ok)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.kpi{background:#fff8e1;border:2px solid var(--ink);border-radius:12px;padding:8px;text-align:center}
+.kpi b{display:block;font:900 26px 'Noto Sans KR'}.kpi small{color:var(--mut);font-weight:700}
+.qrate{display:flex;align-items:center;gap:8px;border-top:1px solid #eee;padding:6px 0;font-size:14px}
+.qrate .bar{flex:none;width:70px;height:10px;background:#eee;border-radius:6px;overflow:hidden}.qrate .bar i{display:block;height:100%;background:var(--ok)}
 .modal.hist .hrow{display:flex;align-items:center;gap:8px;border-top:1px solid #eee;padding-top:6px}
 .modal.hist .hrow>.hopen{flex:1;min-width:0;text-align:left;background:none;border:none;box-shadow:none;padding:4px 0;font:900 15px "Noto Sans KR";color:var(--ink);cursor:pointer}
 .modal.hist .hrow>.mini{flex:none;width:auto}
@@ -571,7 +580,7 @@ function swapOne(deck,i,cfg){
 const ME_KEY="bell-me",JOINED_KEY="bell-joined";
 let P={rid:null,openT:0};
 function freshP(x,t){return {rid:x.r,openT:t,title:x.title||DEFAULT_TITLE,depts:Array.isArray(x.depts)&&x.depts.length?x.depts.slice(0,60):DEFAULT_DEPTS,cm:validCm(x.cm),n:x.n||0,elim:!!x.elim,
-  phase:"lobby",q:null,qStart:0,dl:0,rv:null,prevS:0,lastS:0,me:null,alive:true,lastRvI:-1,end:null}}
+  phase:"lobby",q:null,qStart:0,dl:0,rv:null,prevS:0,lastS:0,me:null,alive:true,lastRvI:-1,end:null,qs:{},rvs:{}}}
 const mineKey=()=>"bell-ans-"+P.rid;
 const mine=()=>store.get(mineKey())||{};
 let pickedDept=null,jsel={};
@@ -637,12 +646,13 @@ function onCtl(x,t){
   if(!P.rid||x.r!==P.rid)return;
   if(x.k==="q"){
     const fresh=Date.now()-t<8000;
+    P.qs[x.i]={t:x.t,tx:x.tx,o:x.o,cd:x.cd,c:x.c,ns:x.ns};
     P.q=x;P.qStart=fresh?Date.now():t;P.dl=P.qStart+x.s*1000;P.rv=null;
     P.phase=Date.now()<P.dl?"q":"cl";
     if(fresh&&joined())buzz(40);
   }
   else if(x.k==="cl"){if(P.q&&x.i===P.q.i&&P.phase==="q")P.phase="cl"}
-  else if(x.k==="rv"){if(!P.q||x.i!==P.q.i){/* 놓친 문제 */}
+  else if(x.k==="rv"){P.rvs[x.i]={cor:x.cor,ans:x.ans,acc:x.acc,ex:x.ex};
     const sc=parseSc(x.sc);const me=sc.findIndex(e=>e.d===deviceId());
     P.prevS=(x.i===P.lastRvI)?P.prevS:P.lastS;
     if(me>=0){const e=sc[me];const sameG=sc.filter(z=>z.g===e.g);P.me={rank:me+1,of:sc.length,grank:sameG.findIndex(z=>z.d===e.d)+1,gof:sameG.length,s:e.s};P.lastS=e.s;P.alive=e.a}
@@ -688,10 +698,23 @@ function renderPlayer(){
     return;
   }
   if(P.phase==="end"){
-    const E=P.end,m=P.me;
-    el.innerHTML=`${head}<div class="stripe"></div><h1 style="text-align:center">🏆 최종 결과</h1>
-      ${m?`<div class="card" style="text-align:center"><p class="note">나의 최종 점수</p><p class="resbig" style="color:var(--gold2)">${m.s}점</p></div>`:`<div class="card"><p class="status">이번 대회 기록이 없어요</p></div>`}
+    const E=P.end,m=P.me,my=mine();
+    const idx=Object.keys(P.rvs).map(Number).sort((x,y)=>x-y);
+    const res=idx.map(i=>{const q=P.qs[i]||{},R=P.rvs[i],a=my[i];let ok=false;
+      if(a){if(q.t==="sa")ok=(R.acc||[]).includes(norm(a.a));else ok=a.a===R.cor}
+      const myTxt=a?(q.t==="mc"&&q.o?`${LET[a.a]} ${q.o[a.a]}`:String(a.a)):"";
+      const ansTxt=q.t==="mc"&&q.o?`${LET[R.cor]} ${R.ans}`:String(R.ans||"");
+      return {i,q,ok,a,myTxt,ansTxt,ex:R.ex}});
+    const nOk=res.filter(r=>r.ok).length;
+    const king=E.top&&E.top[0];
+    const review=res.map(r=>`<div class="rvw ${r.ok?"ok":r.a?"no":"none"}"><b>${r.ok?"⭕":r.a?"❌":"⏰"}</b><div><p><span class="note">Q${r.i+1}</span> ${r.q.tx?qTextHtml(r.q):"(문제를 받지 못했어요)"}</p>
+      <small>정답: <b>${esc(r.ansTxt)}</b>${r.ok?"":` · 내 답: ${r.a?esc(r.myTxt):"안 냄"}`}</small></div></div>`).join("");
+    el.innerHTML=`${head}<div class="stripe"></div><h1 style="text-align:center">🏁 대회 끝!</h1><p class="note" style="text-align:center;margin-top:-6px">${esc(P.title)}</p>
+      <div class="card" style="text-align:center"><p class="note">나의 최종 점수</p>
+        ${m?`<p class="resbig" style="color:var(--gold2)">${m.s}점</p><p class="status" style="margin:0">${res.length}문제 중 <b>${nOk}</b>개 정답</p>`:`<p class="status">이번 대회 기록이 없어요</p>`}</div>
+      ${king?`<div class="card" style="text-align:center;padding:12px"><p class="note">👑 이번 대회 퀴즈왕</p><p style="font:900 26px 'Noto Sans KR'">${esc(king[0])} <small class="note">${esc(P.depts[king[1]]||"")} · ${king[2]}점</small></p></div>`:""}
       ${phoneTop10(E.top)}${phoneCls3(E.dep)}
+      ${res.length?`<details class="card sec" style="padding:12px"><summary style="font-weight:900;cursor:pointer">📝 내 답 돌아보기 <span class="note">(⭕ ${nOk} · ❌ ${res.filter(r=>r.a&&!r.ok).length} · ⏰ ${res.filter(r=>!r.a).length})</span></summary><div class="rvws">${review}</div></details>`:""}
       <p class="note" style="text-align:center">수고했어요! 🙌</p>`;
     return;
   }
@@ -907,7 +930,7 @@ async function endContest(){
   if(!confirm("최종 결과를 발표할까요?"))return;
   const list=computeStandings().list;A.phase="end";saveA();
   const dep=slimDep(deptSummary(list),1200);
-  saveHistory(list,"done");
+  saveHistory(list,"done");setTimeout(()=>window.scrollTo({top:0,behavior:"smooth"}),50);
   await ctl({k:"end",r:A.rid,top:list.slice(0,10).map(r=>[r.n,r.g,r.s,r.a?1:0]),dep,sc:scString(list,2000),elim:!!A.cfg.elim});
   renderAdmin();
 }
@@ -920,9 +943,7 @@ function saveHistory(list,status){
   const done=Object.keys(A.rvd||{}).filter(k=>A.rvd[k]).length;
   if(status!=="done"&&(!done||!list.length))return;   /* 정답 공개 0개면 저장 안 함 */
   const ds=deptsOf(A.cfg);const C=A.cfg;
-  const qs=A.deck.map((q,i)=>{const ids=A.rvd&&A.rvd[i]?activeIds(i):[];let ok=0,na=0;
-    for(const d of ids){const v=validAns(i,d);if(v){na++;if(isCorrect(q,i,v.a))ok++}}
-    return {t:q.t,c:q.c,tx:String(q.tx||"").slice(0,120),a:String(q.t==="ox"?q.ox:q.ans||"").slice(0,40),rv:!!(A.rvd&&A.rvd[i]),n:ids.length,na,ok}});
+  const qs=qStats();
   const rec={id:A.rid,title:C.title||DEFAULT_TITLE,t:Date.now(),st:A.openT||Date.now(),status,range:C.range||"",elim:!!C.elim,
     nq:A.deck.length,done,cls:ds,
     pl:list.map(r=>[r.n,r.g,r.s,r.ok,r.a?1:0]),
@@ -931,6 +952,25 @@ function saveHistory(list,status){
   const h=histAll().filter(x=>x.id!==rec.id);h.unshift(rec);
   if(histPut(h.slice(0,200))&&status==="done"&&!ghOn())toast("📚 대회 기록을 이 PC에 저장했어요");
   if(ghOn())ghSyncPending().then(n=>{if(n)toast("☁️ 대회 기록을 GitHub에 저장했어요");else if(histAll().some(x=>x.unsync))toast("⚠️ GitHub 저장 실패 · '💾 기록 저장'을 다시 눌러 주세요");if(A.phase==="end")renderAdmin(true)});
+}
+/* 대회 끝: 결과 대시보드 */
+function endDash(list,ds){
+  const n=list.length,avg=n?fmt1(list.reduce((a,r)=>a+r.s,0)/n):0,max=n?Math.max(...list.map(r=>r.s)):0;
+  const qs=qStats().map((q,i)=>({...q,i})).filter(q=>q.rv);const dsum=deptSummary(list);
+  const king=list[0],kc=dsum[0];
+  const rate=q=>q.n?Math.round(q.ok/q.n*100):0;
+  const hard=[...qs].sort((a,b)=>rate(a)-rate(b))[0];
+  const TN={mc:"4지",ox:"O/X",sa:"주관식"};
+  const qrows=qs.map(q=>`<div class="qrate"><b style="flex:none;width:30px">Q${q.i+1}</b><span style="flex:1;min-width:0">${esc(q.tx)}<small class="note" style="display:block">${TN[q.t]||""} · ${esc(q.c||"")} · 정답 ${esc(q.a)}</small></span><span class="bar"><i style="width:${rate(q)}%"></i></span><b style="flex:none;width:44px;text-align:right">${rate(q)}%</b></div>`).join("");
+  return `<div class="card sec"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="flex:none">📊 최종 결과 대시보드</h2><span class="note" style="flex:none">🏁 대회 종료 · 학생 폰도 결과 화면으로 바뀌었어요</span></div>
+      <div class="kpis"><div class="kpi"><small>참가</small><b>${n}명</b></div><div class="kpi"><small>진행 문제</small><b>${qs.length}/${A.deck.length}</b></div><div class="kpi"><small>전체 평균</small><b>${avg}점</b></div><div class="kpi"><small>최고 점수</small><b>${max}점</b></div>${A.cfg.elim?`<div class="kpi"><small>끝까지 생존</small><b>${list.filter(r=>r.a).length}명</b></div>`:""}</div>
+      <div class="kpis" style="margin-top:8px"><div class="kpi" style="background:#fff3c4"><small>👑 퀴즈왕</small><b style="font-size:22px">${king?esc(king.n):"-"}</b><small>${king?`${esc(ds[king.g]||"")} · ${king.s}점`:""}</small></div>
+        <div class="kpi" style="background:#fff3c4"><small>🏫 1등 반</small><b style="font-size:22px">${kc?esc(ds[kc.g]||""):"-"}</b><small>${kc?`평균 ${kc.avg}점 · ${kc.cnt}명`:""}</small></div>
+        ${hard?`<div class="kpi"><small>😵 가장 어려웠던 문제</small><b style="font-size:22px">Q${hard.i+1} · ${rate(hard)}%</b><small>${esc(hard.tx.slice(0,24))}${hard.tx.length>24?"…":""}</small></div>`:""}</div>
+      <div class="big2" style="margin-top:10px"><button class="btn" id="aClsRank2">🏫 반별 순위 (큰 화면)</button><button class="btn sub" id="aIndRank">👑 개인 순위 (큰 화면)</button></div>
+      <button class="btn sub" id="aReEnd" style="font-size:15px">📣 최종 결과 다시 보내기 (폰·큰 화면)</button></div>
+    ${saveCard()}
+    ${qs.length?`<details class="card sec"><summary style="font-weight:900;cursor:pointer;font-size:18px">📝 문제별 정답률 <span class="note">(${qs.length}문제 · 누르면 펼쳐져요)</span></summary>${qrows}</details>`:""}`;
 }
 /* 대회 끝 화면의 '기록 저장' 카드 */
 function saveCard(){
@@ -1021,6 +1061,9 @@ function ghErr(e){
   if(e.stage==="write"&&(e.status===403||e.status===404))return "토큰이 읽기만 할 수 있어요 → 토큰 설정 Permissions에서 Contents를 'Read and write'로 바꿔 주세요";
   return "GitHub에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요";
 }
+function qStats(){return A.deck.map((q,i)=>{const ids=A.rvd&&A.rvd[i]?activeIds(i):[];let ok=0,na=0;
+    for(const d of ids){const v=validAns(i,d);if(v){na++;if(isCorrect(q,i,v.a))ok++}}
+    return {t:q.t,c:q.c,tx:String(q.tx||"").slice(0,120),a:String(q.t==="ox"?q.ox:q.ans||"").slice(0,40),rv:!!(A.rvd&&A.rvd[i]),n:ids.length,na,ok}})}
 function fmtDT(t){const d=new Date(t),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
 function histModal(view){
   document.querySelectorAll(".modal.hist").forEach(x=>x.remove());
@@ -1334,10 +1377,7 @@ function renderRun(el){
       <p class="note">학생은 <b>${esc(prettyUrl())}</b> 에 접속 (큰 화면에 QR이 떠요)</p>
       <button class="btn" id="aStart">▶ 1번 문제 내기</button></div>`;
   }else if(A.phase==="end"){
-    main=`<div class="card sec" style="text-align:center"><h2>🏆 대회 끝!</h2><p class="note">큰 화면과 학생 폰에 최종 결과가 떴어요</p>
-      <button class="btn" id="aClsRank2">🏫 반별 순위 발표 (큰 화면)</button><button class="btn sub" id="aIndRank">👑 개인 순위 다시 보기 (큰 화면)</button>
-      <button class="btn sub" id="aReEnd">최종 결과 다시 보내기</button></div>
-      ${saveCard()}`;
+    main=endDash(list,ds);
   }else{
     const i=A.cur,q=A.deck[i],st=qState(i);
     const m=L.ans.get(i)||new Map();const act=activeIds(i);const nAns=[...m.keys()].filter(d=>!excluded(d)).length;
@@ -1375,7 +1415,7 @@ function renderRun(el){
   const medal=k=>["🥇","🥈","🥉"][k]||(k+1);
   const top10=list.slice(0,10).map((r,k)=>`<div class="t10 ${r.a?"":"dead"}"><b>${medal(k)}</b><span>${esc(r.n)} <em>${esc(ds[r.g]||"")}</em></span><span class="s">${r.s}<small style="font:700 11px 'Noto Sans KR';color:var(--mut)"> 점 · ${r.ok}개</small>${C.elim&&!r.a?" 💀":""}</span></div>`).join("");
   const clsAvg=ds.map((g,gi)=>{const m=list.filter(r=>r.g===gi);return {g,cnt:m.length,avg:m.length?fmt1(m.reduce((a,r)=>a+r.s,0)/m.length):0}}).filter(x=>x.cnt).sort((a,b)=>b.avg-a.avg);
-  const topCard=`<div class="card sec"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h3 style="flex:none">🏆 실시간 순위 TOP 10</h3><span class="note" style="flex:none">${Object.keys(A.rvd||{}).length}문제 공개 후</span></div>
+  const topCard=`<div class="card sec"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h3 style="flex:none">${A.phase==="end"?"🏆 최종 순위 TOP 10":"🏆 실시간 순위 TOP 10"}</h3><span class="note" style="flex:none">${Object.keys(A.rvd||{}).length}문제 공개 후</span></div>
     ${list.length?`<div class="t10s">${top10}</div>`:'<p class="note">아직 참가자가 없어요</p>'}
 </div>`;
   const dsum=deptSummary(list);
@@ -1391,7 +1431,7 @@ function renderRun(el){
     ${main}
     ${topCard}
     ${clsRankCard}
-    ${clsCard}
+    ${A.phase==="end"?"":clsCard}
     <div class="card sec"><div class="row" style="justify-content:space-between"><h3 style="flex:none">👥 참가자 ${filt!=null?esc(ds[filt]||"")+" ":""}${shown.length}명</h3></div>
       <p class="note">✏️ 수정: 이름·반 고치기 (학생 폰에도 바로 반영) · 연습용 폰·잘못 들어온 사람은 '제외'</p>
       <div style="max-height:50vh;overflow:auto"><table class="ptable"><thead><tr><th>#</th><th>이름</th><th>반</th><th style="text-align:right">점수</th><th></th><th></th></tr></thead><tbody>${rows}${exRows}</tbody></table></div></div>`;
