@@ -947,7 +947,7 @@ async function saveToGh(){
   const h=histAll();const r=h.find(x=>x.id===A.rid);
   if(!r){toast("저장할 기록이 없어요");renderAdmin(true);return}
   try{delete r.unsync;await ghPushRec(r);histPut(h);toast("☁️ GitHub에 기록을 저장했어요")}
-  catch(e){r.unsync=1;histPut(h);toast(e.status===401?"⚠️ 토큰이 맞지 않아요 · 지난 대회 → GitHub 저장에서 다시 넣어 주세요":e.status===404?"⚠️ 저장소를 찾을 수 없어요 (이름·토큰 권한 확인)":"⚠️ GitHub에 저장하지 못했어요. 인터넷 확인 후 다시 눌러 주세요")}
+  catch(e){r.unsync=1;histPut(h);toast("⚠️ "+ghErr(e))}
   renderAdmin(true);
 }
 /* GitHub 연결 창 (저장소 이름 + 토큰) */
@@ -961,7 +961,7 @@ function ghConnect(after){
     if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast("저장소는 '사용자/저장소' 형식으로 써 주세요");return false}
     if(!tok){m.querySelector("#mTok").focus();return false}
     store.set(GHKEY,{repo,token:tok});
-    try{await ghCheck()}catch(e){store.del(GHKEY);toast(e.status===401?"⚠️ 토큰이 맞지 않아요":e.status===404||e.status===403?"⚠️ 저장소를 찾을 수 없어요 (이름·토큰 권한 확인)":"⚠️ GitHub에 연결하지 못했어요");return false}
+    try{await ghCheck()}catch(e){toast("⚠️ "+ghErr(e));return false}
     toast("☁️ GitHub에 연결했어요");if(after)after();
   });
   tokTools(mm,"#mTok","#mEye","#mCopy");
@@ -983,13 +983,15 @@ async function ghReq(method,path,body){
   const r=await fetch(`https://api.github.com/repos/${g.repo}/contents/${path}`,{method,cache:"no-store",
     headers:{Authorization:`Bearer ${g.token}`,Accept:"application/vnd.github+json"},body:body?JSON.stringify(body):undefined});
   if(r.status===404&&method==="GET")return null;
-  if(!r.ok){const e=new Error("gh "+r.status);e.status=r.status;throw e}
+  if(!r.ok){const e=new Error("gh "+r.status);e.status=r.status;e.stage=method==="GET"?"read":"write";throw e}
   return r.status===204?{}:r.json();
 }
 async function ghCheck(){   /* 저장소·토큰 확인 (쓰기 권한까지) */
   const g=ghCfg();const r=await fetch(`https://api.github.com/repos/${g.repo}`,{cache:"no-store",headers:{Authorization:`Bearer ${g.token}`,Accept:"application/vnd.github+json"}});
-  if(!r.ok){const e=new Error("gh "+r.status);e.status=r.status;throw e}
-  const j=await r.json();if(j.permissions&&!j.permissions.push){const e=new Error("ro");e.status=403;throw e}return j;
+  if(!r.ok){const e=new Error("gh "+r.status);e.status=r.status;e.stage="repo";throw e}
+  const j=await r.json();
+  await ghReq("GET","index.json");   /* Contents 권한 확인 (없으면 403) */
+  return j;
 }
 async function ghGetJson(path){const r=await ghReq("GET",path);return r?{sha:r.sha,data:JSON.parse(b64d(r.content))}:null}
 async function ghPutJson(path,data,sha,msg){return ghReq("PUT",path,{message:msg,content:b64e(JSON.stringify(data)),sha:sha||undefined})}
@@ -1012,6 +1014,13 @@ async function ghSyncPending(){   /* 올리지 못한 기록 다시 올리기 */
   for(const r of h.filter(x=>x.unsync)){try{delete r.unsync;await ghPushRec(r);n++}catch(e){r.unsync=1}}
   histPut(h);return n;
 }
+function ghErr(e){
+  if(e.status===401)return "토큰이 틀렸거나 만료됐어요. 토큰을 다시 넣어 주세요";
+  if(e.stage==="repo"&&(e.status===404||e.status===403))return `토큰이 '${ghCfg().repo}' 저장소에 접근할 수 없어요 → 토큰 설정의 Repository access에서 이 저장소를 선택해 주세요 (저장소 이름도 확인)`;
+  if(e.stage==="read"&&e.status===403)return "토큰에 Contents 권한이 없어요 → 토큰 설정 Permissions에서 Contents를 'Read and write'로 바꿔 주세요";
+  if(e.stage==="write"&&(e.status===403||e.status===404))return "토큰이 읽기만 할 수 있어요 → 토큰 설정 Permissions에서 Contents를 'Read and write'로 바꿔 주세요";
+  return "GitHub에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요";
+}
 function fmtDT(t){const d=new Date(t),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
 function histModal(view){
   document.querySelectorAll(".modal.hist").forEach(x=>x.remove());
@@ -1021,7 +1030,7 @@ function histModal(view){
   const busy=t=>{m.innerHTML=`<div class="card"><p class="status">${t}</p></div>`};
   const loadRemote=async()=>{if(!ghOn()){remote=null;return}
     try{await ghCheck();await ghSyncPending();const r=await ghGetJson("index.json");remote=r&&Array.isArray(r.data)?r.data:[];rErr=""}
-    catch(e){remote=null;rErr=e.status===401?"토큰이 맞지 않아요":e.status===404||e.status===403?"저장소를 찾을 수 없거나 쓰기 권한이 없어요(이름·토큰 권한 확인)":"GitHub에 연결하지 못했어요"}};
+    catch(e){remote=null;rErr=ghErr(e)}};
   const items=()=>{const loc=histAll();const map=new Map();
     for(const x of remote||[])map.set(x.id,{...x,cloud:1});
     for(const r of loc){const s=histSummary(r);map.set(r.id,{...(map.get(r.id)||{}),...s,local:1,cloud:map.has(r.id)&&!r.unsync?1:0,unsync:!!r.unsync})}
