@@ -824,6 +824,7 @@ function gate(fn){
 let ptT=null;function pushTitle(t){clearTimeout(ptT);ptT=setTimeout(()=>{const fun=!!A.cfg.fun,key=t+"|"+fun;if(store.get("bell-pubtitle")===key)return;post(CTL,{k:"info",title:t,fun}).then(ok=>{if(ok)store.set("bell-pubtitle",key)})},1200)}
 function initAdmin(){
   document.title="🛠 진행자 · 성경 골든벨";
+  ghAutoUnlock().then(ok=>{if(ok)toast("☁️ GitHub 기록 저장소에 자동 연결했어요")});
   A=store.get(AKEY)||{cfg:{...DEF_CFG},deck:[],warn:[],phase:"setup"};
   A.cfg={...DEF_CFG,...A.cfg};if(A.cfg.fillMig!==1){A.cfg.fill=false;A.cfg.fillMig=1}pushTitle(A.cfg.title);
   show("admin");
@@ -1085,7 +1086,7 @@ function ghConnect(after){
     const tok=m.querySelector("#mTok").value.trim();
     if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast("저장소는 '사용자/저장소' 형식으로 써 주세요");return false}
     if(!tok){m.querySelector("#mTok").focus();return false}
-    store.set(GHKEY,{repo,token:tok});
+    store.set(GHKEY,{repo,token:tok});store.del("bell-gh-off");
     try{await ghCheck()}catch(e){toast("⚠️ "+ghErr(e));return false}
     toast("☁️ GitHub에 연결했어요");if(after)after();
   });
@@ -1099,6 +1100,19 @@ function tokTools(root,inp,eye,cp){const i=root.querySelector(inp),e=root.queryS
 }
 /* ---- GitHub 비공개 저장소 동기화 ---- */
 const GHKEY="bell-gh";
+/* 진행자 PIN으로 잠근 GitHub 토큰 (어느 PC든 진행자 화면에 들어가면 자동 연결) */
+const GH_LOCK={repo:"heedonkang-lab/bell-data",code:""};
+async function pinKey(salt){const b=await crypto.subtle.importKey("raw",new TextEncoder().encode("bell:"+ADMIN_PIN),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},b,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function lockToken(tok){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await pinKey(salt),new TextEncoder().encode(tok)));
+  const all=new Uint8Array(28+ct.length);all.set(salt);all.set(iv,16);all.set(ct,28);return "BL1."+btoa(String.fromCharCode(...all))}
+async function unlockToken(code){const a=Uint8Array.from(atob(code.replace(/^BL1\./,"")),c=>c.charCodeAt(0));
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:a.slice(16,28)},await pinKey(a.slice(0,16)),a.slice(28)))}
+async function ghAutoUnlock(){
+  if(ghCfg().token||!GH_LOCK.code||store.get("bell-gh-off"))return false;
+  try{const tok=await unlockToken(GH_LOCK.code);if(!/^(github_pat_|ghp_)/.test(tok))return false;store.set(GHKEY,{repo:GH_LOCK.repo,token:tok});return true}catch(e){return false}
+}
 function ghCfg(){const g=store.get(GHKEY)||{};return {repo:g.repo||"heedonkang-lab/bell-data",token:g.token||""}}
 function ghOn(){return !!ghCfg().token}
 const b64e=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o)};
@@ -1177,7 +1191,8 @@ function histModal(view){
       <div><label>비공개 저장소 (사용자/저장소)</label><input id="ghRepo" value="${esc(g.repo)}" style="margin:0"></div>
       <div><label>토큰 (Contents 읽기·쓰기 권한)</label><div class="row" style="gap:6px"><input id="ghTok" type="password" autocomplete="off" value="${esc(g.token)}" placeholder="github_pat_…" style="margin:0;flex:1;min-width:0;font-family:monospace;font-size:14px"><button class="mini" id="ghEye" style="flex:none">👁 보기</button><button class="mini" id="ghCopy" style="flex:none">📋 복사</button></div></div>
       <div class="big2"><button class="btn" id="ghSave" style="font-size:17px">연결 저장</button>${g.token?'<button class="btn sub" id="ghOff" style="font-size:17px">연결 끊기</button>':"<span></span>"}</div>
-      <p class="note">토큰은 이 PC 브라우저에만 저장돼요. 공용 PC라면 끝나고 '연결 끊기'를 눌러 주세요.</p></details>`};
+      <p class="note">${GH_LOCK.code?"🔐 토큰이 사이트에 잠겨 있어 어느 PC든 진행자 화면에 들어가면 자동으로 연결돼요.":"토큰은 이 PC 브라우저에만 저장돼요."}</p>
+      ${g.token?`<button class="mini" id="ghLock" style="align-self:flex-start">🔐 토큰 잠금 코드 만들기 (모든 PC 자동 연결용)</button><div id="ghLockOut"></div>`:""}</details>`};
   const draw=async v=>{
     if(v){busy("불러오는 중…");let r=null;try{r=await getRec(v)}catch(e){}
       if(!r){toast("기록을 불러오지 못했어요");draw();return}
@@ -1231,13 +1246,18 @@ function histModal(view){
         const tok=m.querySelector("#ghTok").value.trim()||ghCfg().token;
         if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast("저장소는 '사용자/저장소' 형식으로 써 주세요");return}
         if(!tok){toast("토큰을 넣어 주세요");return}
-        store.set(GHKEY,{repo,token:tok});busy("☁️ 연결 확인 중…");
+        store.set(GHKEY,{repo,token:tok});store.del("bell-gh-off");busy("☁️ 연결 확인 중…");
         histPut(histAll().map(r=>({...r,unsync:1})));
         await loadRemote();
         if(rErr)toast("⚠️ "+rErr);else toast("☁️ GitHub에 연결했어요");draw()});
       tokTools(m,"#ghTok","#ghEye","#ghCopy");
+      {const lk=m.querySelector("#ghLock");if(lk)lk.addEventListener("click",async()=>{const code=await lockToken(ghCfg().token);
+        m.querySelector("#ghLockOut").innerHTML=`<p class="note" style="margin:6px 0 4px">아래 <b>잠금 코드</b>를 복사해서 Claude에게 보내 주세요. 사이트에 넣어 두면 어느 PC든 자동 연결돼요. (토큰 자체가 아니라 잠긴 코드예요)</p>
+          <textarea readonly rows="3" style="width:100%;font:12px monospace;padding:8px;border:2px solid var(--line);border-radius:10px">${code}</textarea>
+          <button class="mini" id="ghLockCp">📋 잠금 코드 복사</button>`;
+        m.querySelector("#ghLockCp").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code);toast("잠금 코드를 복사했어요")}catch(e){m.querySelector("#ghLockOut textarea").select();toast("Ctrl+C로 복사해 주세요")}})})}
       const off=m.querySelector("#ghOff");if(off)off.addEventListener("click",async()=>{if(!await ask("GitHub 연결을 끊을까요?<br><small class='note'>저장소의 기록은 그대로 남아요</small>","연결 끊기"))return;
-        store.del(GHKEY);remote=null;rErr="";histPut(histAll().map(r=>{delete r.unsync;return r}));draw()});
+        store.del(GHKEY);store.set("bell-gh-off",1);remote=null;rErr="";histPut(histAll().map(r=>{delete r.unsync;return r}));draw()});
     }
     m.querySelectorAll("[data-h]").forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.h;
       if(k==="close")m.remove();else if(k==="back")draw();
