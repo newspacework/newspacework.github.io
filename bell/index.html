@@ -599,7 +599,7 @@ function swapOne(deck,i,cfg){
 const ME_KEY="bell-me",JOINED_KEY="bell-joined";
 let P={rid:null,openT:0};
 function freshP(x,t){return {rid:x.r,openT:t,title:x.title||DEFAULT_TITLE,depts:Array.isArray(x.depts)&&x.depts.length?x.depts.slice(0,60):DEFAULT_DEPTS,cm:validCm(x.cm),n:x.n||0,elim:!!x.elim,
-  phase:"lobby",q:null,qStart:0,dl:0,rv:null,prevS:0,lastS:0,me:null,alive:true,lastRvI:-1,end:null,qs:{},rvs:{}}}
+  phase:"lobby",q:null,qStart:0,dl:0,rv:null,prevS:0,lastS:0,me:null,alive:true,lastRvI:-1,end:null,qs:{},rvs:{},bye:null,showRes:false}}
 const mineKey=()=>"bell-ans-"+P.rid;
 const mine=()=>store.get(mineKey())||{};
 let pickedDept=null,jsel={};
@@ -684,7 +684,8 @@ function onCtl(x,t){
   else if(x.k==="dp"){if(Array.isArray(x.depts)&&x.depts.length){const old=P.depts;P.depts=x.depts.slice(0,60);const me=store.get(ME_KEY);
       if(me){const k=old.indexOf(me.g);if(k>=0&&P.depts[k]&&P.depts[k]!==me.g){store.set(ME_KEY,{n:me.n,g:P.depts[k]});if(Date.now()-t<15000)toast(`📢 반 이름이 「${P.depts[k]}」(으)로 바뀌었어요`)}}}}
   else if(x.k==="rev"){P.alive=true;if(P.phase==="rv"||P.phase==="lobby")renderSoon()}
-  else if(x.k==="end"){P.end=x;P.phase="end";const sc=parseSc(x.sc);const me=sc.findIndex(e=>e.d===deviceId());
+  else if(x.k==="bye"){P.bye={msg:String(x.msg||"").slice(0,200),t};P.showRes=false;if(Date.now()-t<15000)buzz([60,60,60])}
+  else if(x.k==="end"){P.end=x;P.phase="end";P.bye=null;const sc=parseSc(x.sc);const me=sc.findIndex(e=>e.d===deviceId());
     if(me>=0){const e=sc[me];const sameG=sc.filter(z=>z.g===e.g);P.me={rank:me+1,of:sc.length,grank:sameG.findIndex(z=>z.d===e.d)+1,gof:sameG.length,s:e.s}}}
   renderSoon();
 }
@@ -716,6 +717,18 @@ function renderPlayer(){
     $("#pEdit").addEventListener("click",()=>{store.del(JOINED_KEY);$("#jName").value=me.n;pickedDept=me.g;jsel={};renderPlayer()});
     return;
   }
+  if(P.phase==="end"&&P.bye&&!P.showRes){
+    const m=P.me;
+    el.innerHTML=`${head}<div class="stripe"></div>
+      <div style="text-align:center;padding:5vh 0 2vh"><p style="font-size:80px;margin:0" class="bell">🙏</p>
+        <h1 style="margin:8px 0 4px">대회가 끝났어요!</h1><p class="note">${esc(P.title)}</p></div>
+      <div class="card" style="text-align:center"><p style="font:900 21px/1.6 'Noto Sans KR';white-space:pre-line;margin:0">${esc(P.bye.msg)}</p></div>
+      ${m?`<p class="status" style="text-align:center">오늘 나의 점수 <b style="color:var(--gold2);font-size:26px">${m.s}점</b></p>`:""}
+      <button class="btn sub" id="pRes">📊 내 결과 다시 보기</button>
+      <p class="note" style="text-align:center">이제 화면을 닫아도 돼요. 수고했어요! 🙌</p>`;
+    $("#pRes").addEventListener("click",()=>{P.showRes=true;renderPlayer();window.scrollTo(0,0)});
+    return;
+  }
   if(P.phase==="end"){
     const E=P.end,m=P.me,my=mine();
     const idx=Object.keys(P.rvs).map(Number).sort((x,y)=>x-y);
@@ -734,7 +747,8 @@ function renderPlayer(){
       ${king?`<div class="card" style="text-align:center;padding:12px"><p class="note">👑 이번 대회 퀴즈왕</p><p style="font:900 26px 'Noto Sans KR'">${esc(king[0])} <small class="note">${esc(P.depts[king[1]]||"")} · ${king[2]}점</small></p></div>`:""}
       ${phoneTop10(E.top)}${phoneCls3(E.dep)}
       ${res.length?`<details class="card sec" style="padding:12px"><summary style="font-weight:900;cursor:pointer">📝 내 답 돌아보기 <span class="note">(⭕ ${nOk} · ❌ ${res.filter(r=>r.a&&!r.ok).length} · ⏰ ${res.filter(r=>!r.a).length})</span></summary><div class="rvws">${review}</div></details>`:""}
-      <p class="note" style="text-align:center">수고했어요! 🙌</p>`;
+      ${P.bye?'<button class="btn sub" id="pBye">🙏 마무리 인사로 돌아가기</button>':'<p class="note" style="text-align:center">수고했어요! 🙌</p>'}`;
+    {const b=$("#pBye");if(b)b.addEventListener("click",()=>{P.showRes=false;renderPlayer();window.scrollTo(0,0)})}
     return;
   }
   const q=P.q;if(!q){el.innerHTML=head+`<p class="status">문제를 기다리는 중…</p>`;return}
@@ -989,6 +1003,20 @@ async function sendDash(r){
   const ok=await ctl(msg);if(ok)toast("📺 큰 화면에 대시보드를 띄웠어요");return ok;
 }
 async function dashOff(){if(await ctl({k:"dash",off:1}))toast("📺 큰 화면에서 대시보드를 내렸어요")}
+/* 대회 종료: 학생 폰에 마무리 인사 */
+const BYE_DEF="오늘 성경 골든벨에 함께해 주셔서 감사합니다!\n말씀 안에서 승리하는 한 주 보내세요 🙏";
+function sendBye(){
+  const prev=store.get("bell-bye")||BYE_DEF;
+  const mm=modal(`<h2>🙏 마무리 인사</h2><p class="note">보내면 학생 폰이 모두 마무리 인사 화면으로 바뀌어요. (학생은 '내 결과 다시 보기'로 결과도 볼 수 있어요)</p>
+    <textarea id="mBye" rows="4" maxlength="200" style="width:100%;font:700 17px 'Noto Sans KR';padding:10px;border:3px solid var(--line);border-radius:12px">${esc(prev)}</textarea>
+    <button class="mini" id="mByeDef" style="align-self:flex-start">기본 문구로</button>`,async m=>{
+    const msg=m.querySelector("#mBye").value.trim().slice(0,200)||BYE_DEF;store.set("bell-bye",msg);
+    const ok=await ctl({k:"bye",r:A.rid,msg});if(!ok)return false;
+    A.byeT=Date.now();saveA();toast("🙏 학생 폰에 마무리 인사를 보냈어요");renderAdmin(true);
+  });
+  mm.querySelector("#mByeDef").addEventListener("click",()=>{mm.querySelector("#mBye").value=BYE_DEF});
+  mm.querySelector("#mOk").textContent="🙏 보내기";
+}
 /* 대회 끝: 결과 대시보드 */
 function endDash(list,ds){
   const n=list.length,avg=n?fmt1(list.reduce((a,r)=>a+r.s,0)/n):0,max=n?Math.max(...list.map(r=>r.s)):0;
@@ -1005,6 +1033,7 @@ function endDash(list,ds){
         ${hard?`<div class="kpi"><small>😵 가장 어려웠던 문제</small><b style="font-size:22px">Q${hard.i+1} · ${rate(hard)}%</b><small>${esc(hard.tx.slice(0,24))}${hard.tx.length>24?"…":""}</small></div>`:""}</div>
       <button class="btn" id="aDash" style="margin-top:10px">📺 대시보드를 큰 화면에 띄우기</button>
       <div class="big2"><button class="btn sub" id="aClsRank2">🏫 반별 시상대 (큰 화면)</button><button class="btn sub" id="aIndRank">👑 개인 시상대 (큰 화면)</button></div>
+      <button class="btn dark" id="aBye" style="margin-top:6px">🙏 대회 종료 · 마무리 인사 보내기 (학생 폰)</button>${A.byeT?`<p class="note" style="text-align:center;margin:0">✅ ${fmtDT(A.byeT).slice(11)}에 마무리 인사를 보냈어요 · 다시 누르면 문구를 고쳐 다시 보내요</p>`:""}
       <button class="btn sub" id="aReEnd" style="font-size:15px">📣 최종 결과 다시 보내기 (폰·큰 화면)</button></div>
     ${saveCard()}
     ${qs.length?`<details class="card sec"><summary style="font-weight:900;cursor:pointer;font-size:18px">📝 문제별 정답률 <span class="note">(${qs.length}문제 · 누르면 펼쳐져요)</span></summary>${qrows}</details>`:""}`;
@@ -1507,7 +1536,7 @@ function renderRun(el){
   on("#aSubAll",()=>{L.subAll=!L.subAll;renderAdmin(true)});
   on("#aStart",()=>sendQ(0));on("#aSend",()=>sendQ(A.cur));on("#aClose",closeQ);on("#aReveal",revealQ);on("#aRank",showRank);on("#aRevive",revive);on("#aEnd",endContest);
   on("#aNext",()=>sendQ(A.cur+1));
-  on("#aReEnd",()=>{A.phase="run";endContest()});on("#aSaveGh",saveToGh);on("#aDash",()=>sendDash(buildRec(computeStandings().list,"done")));
+  on("#aReEnd",()=>{A.phase="run";endContest()});on("#aSaveGh",saveToGh);on("#aBye",sendBye);on("#aDash",()=>sendDash(buildRec(computeStandings().list,"done")));
   on("#aClsRank",showClsRank);on("#aClsRank2",showClsRank);on("#aIndRank",()=>ctl({k:"vw",r:A.rid,v:"end"}));
   on("#aSwap",()=>{const n=swapOne(A.deck,A.cur,A.cfg);if(!n){toast("바꿀 문제가 없어요");return}const o=A.deck[A.cur];n.s=n.t==="mc"?C.secMC:n.t==="ox"?C.secOX:C.secSA;n.x=o.x;A.deck[A.cur]=n;saveA();renderAdmin()});
   on("#aKey",()=>{keyHidden=!keyHidden;store.set("bell-keyhide",keyHidden);renderAdmin()});
