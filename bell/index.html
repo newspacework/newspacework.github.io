@@ -597,7 +597,7 @@ function swapOne(deck,i,cfg){
 
 /* ======================= 학생 ======================= */
 const ME_KEY="bell-me",JOINED_KEY="bell-joined";
-let P={rid:null,openT:0};let SHUT=0;   /* 진행자가 골든벨을 완전 종료한 시각 */
+let P={rid:null,openT:0};let SHUT=0,READY=false;   /* 진행자가 골든벨을 완전 종료한 시각 */
 function freshP(x,t){return {rid:x.r,openT:t,title:x.title||DEFAULT_TITLE,depts:Array.isArray(x.depts)&&x.depts.length?x.depts.slice(0,60):DEFAULT_DEPTS,cm:validCm(x.cm),n:x.n||0,elim:!!x.elim,
   phase:"lobby",q:null,qStart:0,dl:0,rv:null,prevS:0,lastS:0,me:null,alive:true,lastRvI:-1,end:null,qs:{},rvs:{},bye:null,showRes:false}}
 const mineKey=()=>"bell-ans-"+P.rid;
@@ -610,7 +610,9 @@ function initPlayer(){
   $("#jGo").addEventListener("click",doJoin);
   $("#jName").addEventListener("keydown",e=>{if(e.key==="Enter")doJoin()});
   let opened=false;setTimeout(()=>{if(!opened)netWarn(true)},9000);
-  subscribe(CTL,"all",onCtl,ok=>{$("#jConn").textContent=ok?"● 진행자와 연결됨":"○ 연결 다시 시도 중…";if(ok){opened=true;netWarn(false)}});
+  subscribe(CTL,"all",onCtl,ok=>{$("#jConn").textContent=ok?"● 진행자와 연결됨":"○ 연결 다시 시도 중…";if(ok){opened=true;netWarn(false);if(!READY)setTimeout(()=>{READY=true;renderSoon()},1800)}});
+  setTimeout(()=>{if(!READY){READY=true;renderSoon()}},12000);
+  renderPlayer();
   setInterval(tickPlayer,200);
 }
 /* 입장 화면: 부서 → 학년 → 반 고르기 (진행자가 '반 이름 직접'으로 정했으면 반 목록에서 고르기) */
@@ -656,7 +658,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026112913";
+const BUILD="2026112914";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -705,12 +707,13 @@ function tickPlayer(){
   }
 }
 function renderPlayer(){
-  if(SHUT&&!P.rid){
+  if(!P.rid){
     show("pl");
+    if(!READY){$("#pl").innerHTML=`<div style="text-align:center;padding:22vh 0"><p style="font-size:64px;margin:0" class="bell">🔔</p><p class="status">대회 정보를 불러오는 중…</p></div>`;return}
     $("#pl").innerHTML=`<div style="text-align:center;padding:12vh 0 2vh"><p style="font-size:84px;margin:0" class="bell">🔔</p>
       <h1 style="margin:10px 0 6px">${esc(INFO.title||DEFAULT_TITLE)}</h1></div>
       <div class="card" style="text-align:center"><h2 style="margin:0 0 6px">🔒 지금은 오픈 전이에요</h2>
-        <p class="note" style="margin:0;font-size:16px;line-height:1.6">다음 대회가 열리면 이 화면에서<br>바로 입장할 수 있어요.</p></div>`;
+        <p class="note" style="margin:0;font-size:16px;line-height:1.6">다음 대회가 열리면 이 화면에서<br>바로 입장할 수 있어요. 이 화면을 열어 두면 자동으로 바뀌어요.</p></div>`;
     return;
   }
   if(!joined()){
@@ -1675,7 +1678,7 @@ function initBoard(){
   subscribe(CTL,"all",onBoardCtl,ok=>{const c=$("#bConn");if(c)c.textContent=ok?"● 연결됨":"○ 연결 중…"});
   setInterval(boardTick,200);
 }
-const boardIdle=()=>{$("#board").innerHTML=`<div class="bwrap" style="justify-content:center;align-items:center;gap:3vh;height:100vh"><p style="font-size:14vh;margin:0" class="bell">🔔</p><p class="btitle glow" style="text-align:center;font-size:10vh;line-height:1.15">${titleHtml(INFO.title)}</p><p class="hype" id="bHype">${HYPE[0]}</p><p class="bex" style="font-size:${B.shut?"4vh":"2.6vh"};opacity:.8">${B.shut?"🔒 지금은 오픈 전이에요":"진행자가 대회를 열면 여기에 입장 QR이 떠요"}</p></div>`};
+const boardIdle=()=>{$("#board").innerHTML=`<div class="bwrap" style="justify-content:center;align-items:center;gap:3vh;height:100vh"><p style="font-size:14vh;margin:0" class="bell">🔔</p><p class="btitle glow" style="text-align:center;font-size:10vh;line-height:1.15">${titleHtml(INFO.title)}</p><p class="hype" id="bHype">${HYPE[0]}</p><p class="bex" style="font-size:${B.shut?"4vh":"2.6vh"};opacity:.85">🔒 지금은 오픈 전이에요${B.shut?"":"<br><span style='font-size:2.4vh'>진행자가 대회를 열면 여기에 입장 QR이 떠요</span>"}</p></div>`};
 function boardFx(){if(document.querySelector(".floaty"))return;const f=document.createElement("div");f.className="floaty";const em=["🔔","📖","✨","❓","💡","⭐","🎉","🙏","👑","🔥"];
   for(let k=0;k<18;k++){const e=document.createElement("span");e.textContent=em[k%em.length];e.style.left=(Math.random()*96)+"vw";e.style.animationDuration=(14+Math.random()*16)+"s";e.style.animationDelay=(-Math.random()*25)+"s";e.style.fontSize=(3+Math.random()*4)+"vh";f.appendChild(e)}
   document.body.appendChild(f);let h=0;setInterval(()=>{const el=$("#bHype");if(!el)return;h++;el.style.opacity=0;setTimeout(()=>{el.textContent=HYPE[h%HYPE.length];el.style.opacity=1},400)},3500)}
