@@ -291,7 +291,7 @@ body.fun .btitle.glow em{color:transparent}
 .bkpis .hl{background:var(--gold)}.bkpis .hl small,.bkpis .hl b{color:var(--ink)}
 .bdash{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:2.4vw;flex:1;min-height:0}
 .bdh{font:400 3.6vh "Black Han Sans",sans-serif;color:var(--gold);margin:0 0 1vh}.bdh small{font:900 2vh "Noto Sans KR",sans-serif;color:#c9c6ff}
-.brank.bsm{gap:.7vh}.brank.bsm>div{padding:.5vh 1vw;font-size:2.6vh}.brank.bsm b{font-size:2.8vh}.brank.bsm .s{font-size:3vh}
+.bdcol{display:flex;flex-direction:column;min-height:0;overflow:hidden}.brank.bsm{--f:2.6vh;gap:calc(var(--f)*.25);flex:1;min-height:0;overflow:hidden}.brank.bsm>div{padding:calc(var(--f)*.18) 1vw;font-size:var(--f)}.brank.bsm b{font-size:calc(var(--f)*1.08)}.brank.bsm .s{font-size:calc(var(--f)*1.12)}
 .pod .st small{font:400 4vh "Black Han Sans",sans-serif;margin-top:1vh}
 .pod.p1 .st{height:34vh;background:var(--gold)}.pod.p2 .st{height:24vh;background:#d7dbe8}.pod.p3 .st{height:17vh;background:#e8a96b}
 .bfoot{display:flex;justify-content:space-between;font-size:1.8vh;color:#8d8bc7}
@@ -1680,10 +1680,14 @@ function renderDash(el){
       ${kc?`<div class="hl"><small>🏫 1등 반</small><b>${cn(kc[0])}</b></div>`:""}${D.hard?`<div><small>😵 가장 어려웠던 문제</small><b>Q${D.hard[0]} · ${D.hard[1]}%</b></div>`:""}</div>
     <div class="bdash">
       <div style="display:flex;flex-direction:column;min-height:0"><h2 class="bdh">👑 개인 순위</h2><div class="podium" style="padding-top:0;gap:1.6vw">${pod(pl[1],1)}${pod(pl[0],0)}${pod(pl[2],2)}</div></div>
-      <div style="min-height:0;overflow:hidden"><h2 class="bdh">4위 ~</h2><div class="brank bsm">${rest||'<p class="bex">-</p>'}</div></div>
-      <div style="min-height:0;overflow:hidden"><h2 class="bdh">🏫 반별 순위 <small>(반 평균)</small></h2><div class="brank bsm">${deps||'<p class="bex">-</p>'}</div></div>
+      <div class="bdcol"><h2 class="bdh">4위 ~</h2><div class="brank bsm">${rest||'<p class="bex">-</p>'}</div></div>
+      <div class="bdcol"><h2 class="bdh">🏫 반별 순위 <small>(반 평균)</small></h2><div class="brank bsm">${deps||'<p class="bex">-</p>'}</div></div>
     </div>
     ${bFoot()}</div>`;
+  /* 목록이 화면에 다 들어가게 글자 크기 맞추기 → 그래도 넘치면 마지막 줄부터 숨김 */
+  el.querySelectorAll(".brank.bsm").forEach(r=>{let f=2.6;r.style.setProperty("--f",f+"vh");
+    while(r.scrollHeight>r.clientHeight+2&&f>1.7){f-=.1;r.style.setProperty("--f",f.toFixed(2)+"vh")}
+    while(r.scrollHeight>r.clientHeight+2&&r.children.length>1)r.lastElementChild.remove()});
 }
 function bFoot(){return `<div class="bfoot"><span>${esc(B.title||"")}</span><span><span id="bConn">● 연결됨</span> · <a href="./" target="_blank" rel="noopener">학생 화면</a> · <a href="#admin" target="_blank" rel="noopener">🛠 진행자 화면</a></span></div>`}
 function boardWait(i){const got=B.ans.get(i)||new Set();const left=[...B.joins.entries()].filter(([d])=>!got.has(d)).map(([,j])=>j.n);
