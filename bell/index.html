@@ -655,7 +655,13 @@ function sendJoin(){
   post(RES,{t:"j",r:P.rid,d:deviceId(),n:me.n,g}).then(ok=>{if(!ok)toast("입장 신호를 못 보냈어요. 와이파이를 끄고 LTE로 다시 눌러 주세요")});
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
+/* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
+const BUILD="2026112913";
+function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
+  const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
+  location.reload();return true}
 function onCtl(x,t){
+  if(verCheck(x,t))return;
   if(x.k==="info"){if(t>=INFO.t&&typeof x.title==="string"){INFO={title:x.title.slice(0,30),t,fun:!!x.fun};store.set("bell-title",INFO.title);if(!P.rid||t>=P.openT)setFun(INFO.fun);if(P.rid&&t>=P.openT)P.title=INFO.title;if(!joined())showTitle(P.rid?P.title:INFO.title)}return}
   if(x.k==="shut"){if(t<P.openT||t<SHUT)return;SHUT=t;P={rid:null,openT:t};store.del(JOINED_KEY);renderSoon();return}
   if(x.k==="open"){if(t<P.openT)return;if(t>SHUT)SHUT=0;P=freshP(x,t);setFun(x.fun);if(P.cm){store.set("bell-cm",P.cm);store.del("bell-cmoff")}else{store.del("bell-cm");store.set("bell-cmoff",1)}jsel={};
@@ -912,7 +918,7 @@ function deptSummary(list){
     .sort((a,b)=>b.avg-a.avg||b.cnt-a.cnt);   /* 반 순위: 평균 점수 → 인원 많은 반 */
 }
 /* ---- 진행 동작 ---- */
-async function ctl(obj){const ok=await post(CTL,obj);if(!ok)toast("⚠️ 신호를 못 보냈어요. 진행자 폰을 와이파이↔LTE로 바꿔서 다시 눌러 주세요");return ok}
+async function ctl(obj){obj.v=BUILD;const ok=await post(CTL,obj);if(!ok)toast("⚠️ 신호를 못 보냈어요. 진행자 폰을 와이파이↔LTE로 바꿔서 다시 눌러 주세요");return ok}
 async function openContest(){
   if(!A.deck.length){toast("먼저 문제를 뽑아 주세요");return}
   A.rid=newId();A.openT=Date.now();A.phase="lobby";A.cur=-1;A.qT={};A.clT={};A.rvd={};A.ovr={};A.revives=[];A.excl=[];
@@ -1675,6 +1681,7 @@ function boardFx(){if(document.querySelector(".floaty"))return;const f=document.
   document.body.appendChild(f);let h=0;setInterval(()=>{const el=$("#bHype");if(!el)return;h++;el.style.opacity=0;setTimeout(()=>{el.textContent=HYPE[h%HYPE.length];el.style.opacity=1},400)},3500)}
 let DASH=null;   /* 큰 화면 대시보드 */
 function onBoardCtl(x,t){
+  if(verCheck(x,t))return;
   if(x.k==="dash"){if(Date.now()-t>12*3600e3||(DASH&&t<DASH.t))return;DASH={...x,t};
     if(x.off){if(B.rid)bSoon();else boardIdle()}else{renderBoard();if(Date.now()-t<60000)confetti()}return}
   if(x.k==="info"){if(t>=INFO.t&&typeof x.title==="string"){INFO={title:x.title.slice(0,30),t,fun:!!x.fun};if(!B.rid||t>=B.openT)setFun(INFO.fun);if(!B.rid)boardIdle();else if(t>=B.openT){B.title=INFO.title;bSoon()}}return}
