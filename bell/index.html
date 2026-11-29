@@ -663,7 +663,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026112919";
+const BUILD="2026112920";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -931,7 +931,8 @@ function computeStandings(){
     }
     if(revs.has(i))for(const r of res.values())r.a=true;
   }
-  const maxPts=A.deck.reduce((t,q,i)=>t+(q.x||((A.cfg.last2&&i===A.deck.length-1)?2:1)),0)||1;
+  const lim=A.stop!=null?A.stop:A.deck.length-1;   /* 중간에 끝내면 거기까지 낸 문제로만 100점 환산 */
+  const maxPts=A.deck.reduce((t,q,i)=>i>lim?t:t+(q.x||((A.cfg.last2&&i===A.deck.length-1)?2:1)),0)||1;
   for(const r of res.values())r.s=fmt1(r.pts/maxPts*100);
   const list=[...res.values()].sort((a,b)=>(A.cfg.elim?(b.a-a.a):0)||b.pts-a.pts||b.ok-a.ok||a.ms-b.ms||a.n.localeCompare(b.n));
   return {list,alive};
@@ -946,7 +947,7 @@ function deptSummary(list){
 async function ctl(obj){obj.v=BUILD;const ok=await post(CTL,obj);if(!ok)toast("⚠️ 신호를 못 보냈어요. 진행자 폰을 와이파이↔LTE로 바꿔서 다시 눌러 주세요");return ok}
 async function openContest(){
   if(!A.deck.length){toast("먼저 문제를 뽑아 주세요");return}
-  A.rid=newId();A.openT=Date.now();A.phase="lobby";A.cur=-1;A.qT={};A.clT={};A.rvd={};A.ovr={};A.revives=[];A.excl=[];
+  A.rid=newId();A.openT=Date.now();A.phase="lobby";A.cur=-1;A.stop=null;A.qT={};A.clT={};A.rvd={};A.ovr={};A.revives=[];A.excl=[];
   const C=A.cfg;A.deck.forEach((q,i)=>{q.s=q.t==="mc"?C.secMC:q.t==="ox"?C.secOX:C.secSA;q.x=(C.last2&&i===A.deck.length-1)?2:1});
   saveA();startListening();
   const ok=await ctl({k:"open",r:A.rid,title:C.title,fun:!!C.fun,depts:deptsOf(C),cm:cmOf(C)||undefined,n:A.deck.length,elim:!!C.elim});
@@ -1000,8 +1001,13 @@ async function revive(){
   const i=A.cur;A.revives=[...new Set([...(A.revives||[]),i])];saveA();
   await ctl({k:"rev",r:A.rid,i});toast("🔔 패자부활! 모두 다시 도전해요");renderAdmin();
 }
-async function endContest(){
-  if(!await ask("최종 결과를 발표할까요?<br><small class='note'>게임이 끝나고 학생 폰·큰 화면이 결과 화면으로 바뀌어요</small>","🏆 발표하기"))return;
+async function endEarly(){
+  const i=A.cur;if(qState(i)!=="revealed")return;
+  if(!await ask(`<b>${i+1}번 문제까지</b>만 하고 끝낼까요?<br><small class='note'>나머지 ${A.deck.length-i-1}문제는 내지 않고, 지금까지 낸 <b>${i+1}문제</b>로 점수를 100점 만점으로 다시 계산해서 최종 결과를 발표해요.<br>학생 폰·큰 화면이 결과 화면으로 바뀌어요</small>`,"🏁 여기까지 하고 발표"))return;
+  A.stop=i;saveA();endContest(true);
+}
+async function endContest(skipAsk){
+  if(skipAsk!==true&&!await ask("최종 결과를 발표할까요?<br><small class='note'>게임이 끝나고 학생 폰·큰 화면이 결과 화면으로 바뀌어요</small>","🏆 발표하기"))return;
   const list=computeStandings().list;A.phase="end";saveA();
   const dep=slimDep(deptSummary(list),1200);
   try{saveHistory(list,"done")}catch(e){console.error(e)}setTimeout(()=>window.scrollTo({top:0,behavior:"smooth"}),50);
@@ -1026,7 +1032,7 @@ function buildRec(list,status,done){
   const ds=deptsOf(A.cfg);const C=A.cfg;
   const qs=qStats();if(done==null)done=qs.filter(q=>q.rv).length;
   return {id:A.rid,title:C.title||DEFAULT_TITLE,t:Date.now(),st:A.openT||Date.now(),status,range:C.range||"",elim:!!C.elim,
-    nq:A.deck.length,done,cls:ds,
+    nq:A.stop!=null?A.stop+1:A.deck.length,done,cls:ds,
     pl:list.map(r=>[r.n,r.g,r.s,r.ok,r.a?1:0]),
     dep:deptSummary(list).map(x=>[x.g,x.avg,x.cnt]),qs};
 }
@@ -1557,7 +1563,7 @@ function renderRun(el){
     else if(st==="closed")btns=`<button class="btn" id="aReveal">📣 정답 공개</button>`;
     else{const last=i>=A.deck.length-1;
       btns=`${q.t==="sa"?`<button class="btn sub" id="aReveal">📣 바뀐 채점으로 다시 공개</button>`:""}<div class="big2"><button class="btn sub" id="aRank">📊 순위 띄우기</button>${C.elim?`<button class="btn sub" id="aRevive">🔔 패자부활</button>`:"<span></span>"}</div>
-        ${last?`<button class="btn dark" id="aEnd">🏆 최종 결과 발표</button>`:`<button class="btn" id="aNext">▶ ${i+2}번 문제 내기</button>`}`}
+        ${last?`<button class="btn dark" id="aEnd">🏆 최종 결과 발표</button>`:`<button class="btn" id="aNext">▶ ${i+2}번 문제 내기</button><button class="btn dark" id="aStop" style="font-size:16px;margin-top:8px">🏁 여기까지 하고 결과 발표 (${i+1}문제로 점수 계산)</button>`}`}
     main=`<div class="card sec">
       <div class="qhd"><span class="qno">Q${i+1}<small style="font-size:18px;color:var(--mut)"> / ${A.deck.length}</small></span><span>${catTags(q)} <span class="tag" style="background:#666">${q.s}초</span></span></div>
       <p class="qtext" style="font-size:20px">${qTextHtml(q)}</p>
@@ -1611,7 +1617,7 @@ function renderRun(el){
     else if(bar)bar.remove();}
   const on=(id,fn)=>{const b=$(id);if(b)b.addEventListener("click",fn)};
   on("#aSubAll",()=>{L.subAll=!L.subAll;renderAdmin(true)});
-  on("#aStart",()=>sendQ(0));on("#aSend",()=>sendQ(A.cur));on("#aClose",closeQ);on("#aReveal",revealQ);on("#aRank",showRank);on("#aRevive",revive);on("#aEnd",endContest);
+  on("#aStart",()=>sendQ(0));on("#aSend",()=>sendQ(A.cur));on("#aClose",closeQ);on("#aReveal",revealQ);on("#aRank",showRank);on("#aRevive",revive);on("#aEnd",endContest);on("#aStop",endEarly);
   on("#aNext",()=>sendQ(A.cur+1));
   on("#aReEnd",()=>{A.phase="run";endContest()});on("#aSaveGh",saveToGh);on("#aPoll",()=>pollRes(true));on("#aShut",shutAll);on("#aBye",sendBye);on("#aDash",()=>sendDash(buildRec(computeStandings().list,"done")));
   on("#aClsRank",showClsRank);on("#aClsRank2",showClsRank);on("#aIndRank",()=>ctl({k:"vw",r:A.rid,v:"end"}));
