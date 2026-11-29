@@ -674,11 +674,11 @@ function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
 function onCtl(x,t){
   if(verCheck(x,t))return;
   if(x.k==="info"){if(t>=INFO.t&&typeof x.title==="string"){INFO={title:x.title.slice(0,30),t,fun:!!x.fun};store.set("bell-title",INFO.title);if(!P.rid||t>=P.openT)setFun(INFO.fun);if(P.rid&&t>=P.openT)P.title=INFO.title;if(!joined())showTitle(P.rid?P.title:INFO.title)}return}
-  if(x.k==="shut"){if(t<P.openT||t<SHUT)return;SHUT=t;P={rid:null,openT:t};store.del(JOINED_KEY);renderSoon();return}
+  if(x.k==="shut"){if(t<P.openT||t<SHUT)return;SHUT=t;if(P.rid&&store.get(JOINED_KEY)===P.rid)store.del(JOINED_KEY);P={rid:null,openT:t};renderSoon();return}   /* 새로고침 때 지난 기록을 다시 받아도 지금 대회 입장 표시는 안 지워요 */
   if(x.k==="open"){if(t<P.openT)return;if(t>SHUT)SHUT=0;P=freshP(x,t);setUnit(x.unit);store.set("bell-unit",UNIT);setFun(x.fun);if(P.cm){store.set("bell-cm",P.cm);store.del("bell-cmoff")}else{store.del("bell-cm");store.set("bell-cmoff",1)}jsel={};
     /* 새 대회는 자동 입장하지 않음 — 학생이 직접 반·이름 확인 후 '입장하기' (이름은 미리 채워 둠) */
     renderSoon();return}
-  if(x.k==="reset"){if(P.rid&&x.r===P.rid){P={rid:null,openT:t};store.del(JOINED_KEY);if(Date.now()-t<15000)toast("🔄 진행자가 게임을 리셋했어요");renderSoon()}return}
+  if(x.k==="reset"){if(P.rid&&x.r===P.rid){P={rid:null,openT:t};if(store.get(JOINED_KEY)===x.r)store.del(JOINED_KEY);if(Date.now()-t<15000)toast("🔄 진행자가 게임을 리셋했어요");renderSoon()}return}
   if(!P.rid||x.r!==P.rid)return;
   if(x.k==="q"){
     const fresh=Date.now()-t<8000;
