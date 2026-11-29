@@ -1359,7 +1359,7 @@ function renderSetup(el){
   const C=A.cfg;
   el.innerHTML=`
   <div class="stripe"></div>
-  <div class="row" style="justify-content:space-between"><h1 style="font-size:36px;flex:none">🛠 골든벨 준비</h1><div class="alinks" style="flex:none"><a href="#board" target="_blank" rel="noopener">📺 큰 화면</a><button id="aHist">📚 지난 대회</button><button id="aCfgReset">↺ 문제 설정 초기화</button><button id="aShutS" style="background:#1d1d3f;color:#fff">🔒 모든 게임 종료</button><button id="aOut">나가기</button></div></div>
+  <div class="row" style="justify-content:space-between"><h1 style="font-size:36px;flex:none">🛠 골든벨 준비</h1><div class="alinks" style="flex:none"><a href="#board" target="_blank" rel="noopener">📺 큰 화면</a><a href="../team/" target="teamPop" data-pop="team">👥 조 편성</a><button id="aHist">📚 지난 대회</button><button id="aCfgReset">↺ 문제 설정 초기화</button><button id="aShutS" style="background:#1d1d3f;color:#fff">🔒 모든 게임 종료</button><button id="aOut">나가기</button></div></div>
   <div class="card sec">
     <h2>1. 대회 정보</h2>
     <div><label for="cTitle">대회 이름</label><input id="cTitle" maxlength="30" value="${esc(C.title)}"></div>
@@ -1577,7 +1577,7 @@ function drawDeck(){
 function renderRun(el){
   const C=A.cfg,ds=deptsOf(C);const S=computeStandings();const list=S.list;
   const counts=ds.map((g,gi)=>`${esc(g)} ${list.filter(r=>r.g===gi).length}`).join(" · ");
-  const links=`<div class="alinks"><a href="#board" target="_blank" rel="noopener">📺 큰 화면 열기</a><button id="aCopy">🔗 학생 주소 복사</button><button id="aNew" style="background:#ffe4e6">🔄 게임 리셋</button><button id="aHist">📚 지난 대회</button><button id="aOut">나가기</button><span id="aNet" style="${NET.last?"":"display:none;"}color:#c0392b;font-weight:900;font-size:13px">${NET.last?"⚠️ 신호 실패: "+netWhy(NET.last):""}</span><span id="aConn" class="note" style="align-self:center">${L.resConn&&L.ctlConn?"● 연결됨":"○ 연결 중…"}</span></div>`;
+  const links=`<div class="alinks"><a href="#board" target="_blank" rel="noopener">📺 큰 화면 열기</a><a href="../team/" target="teamPop" data-pop="team">👥 조 편성</a><button id="aCopy">🔗 학생 주소 복사</button><button id="aNew" style="background:#ffe4e6">🔄 게임 리셋</button><button id="aHist">📚 지난 대회</button><button id="aOut">나가기</button><span id="aNet" style="${NET.last?"":"display:none;"}color:#c0392b;font-weight:900;font-size:13px">${NET.last?"⚠️ 신호 실패: "+netWhy(NET.last):""}</span><span id="aConn" class="note" style="align-self:center">${L.resConn&&L.ctlConn?"● 연결됨":"○ 연결 중…"}</span></div>`;
   let main="";
   if(A.phase==="lobby"){
     main=`<div class="card sec" style="text-align:center"><h2>🔔 학생 입장 중</h2><p class="prog">${list.length}명</p><p class="note">${counts||"아직 아무도 없어요"}</p>
@@ -1908,6 +1908,11 @@ function confetti(){
 
 /* ======================= 시작 ======================= */
 const hash=location.hash.slice(1);
+/* 👥 조 편성 — 팝업 창으로 (막히면 새 탭) */
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-pop]");if(!a)return;e.preventDefault();
+  const w=Math.min(1280,screen.availWidth-40),h=Math.min(860,screen.availHeight-60);
+  const win=window.open(a.href,"teamPop",`popup=yes,width=${w},height=${h},left=${Math.round((screen.availWidth-w)/2)},top=${Math.round((screen.availHeight-h)/2)}`);
+  if(win)win.focus();else location.href=a.href});
 window.addEventListener("hashchange",()=>{try{sessionStorage.setItem("bell-hop","1")}catch(e){}location.reload()});
 if(hash==="admin")gate(initAdmin);
 else if(hash==="board")initBoard();
