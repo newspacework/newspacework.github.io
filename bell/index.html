@@ -658,7 +658,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026112914";
+const BUILD="2026112915";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -1298,7 +1298,7 @@ function renderSetup(el){
   const C=A.cfg;
   el.innerHTML=`
   <div class="stripe"></div>
-  <div class="row" style="justify-content:space-between"><h1 style="font-size:36px;flex:none">🛠 골든벨 준비</h1><div class="alinks" style="flex:none"><a href="#board" target="_blank" rel="noopener">📺 큰 화면</a><button id="aHist">📚 지난 대회</button><button id="aOut">나가기</button></div></div>
+  <div class="row" style="justify-content:space-between"><h1 style="font-size:36px;flex:none">🛠 골든벨 준비</h1><div class="alinks" style="flex:none"><a href="#board" target="_blank" rel="noopener">📺 큰 화면</a><button id="aHist">📚 지난 대회</button><button id="aCfgReset">↺ 문제 설정 초기화</button><button id="aShutS" style="background:#1d1d3f;color:#fff">🔒 모든 게임 종료</button><button id="aOut">나가기</button></div></div>
   <div class="card sec">
     <h2>1. 대회 정보</h2>
     <div><label for="cTitle">대회 이름</label><input id="cTitle" maxlength="30" value="${esc(C.title)}"></div>
@@ -1422,6 +1422,12 @@ function renderSetup(el){
   $("#cTotal").addEventListener("input",()=>el.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",+x.dataset.t===+$("#cTotal").value)));
   $("#aOut").addEventListener("click",()=>{store.del("bell-admin-ok");location.hash="";});
   $("#aHist").addEventListener("click",()=>histModal());
+  $("#aShutS").addEventListener("click",shutAll);
+  $("#aCfgReset").addEventListener("click",async()=>{
+    if(!await ask("문제 설정을 처음 상태로 되돌릴까요?<br><small class='note'>성경 범위·문제 수·형식별 개수·직접 만든 문제·시간·탈락제가 기본값으로 돌아가요.<br>대회 이름과 반 설정은 그대로 둬요.</small>","↺ 초기화",true))return;
+    const keep={};for(const k of["title","cmode","cdeps","grades","rg","depts","fun","fillMig"])if(k in A.cfg)keep[k]=A.cfg[k];
+    A.cfg={...DEF_CFG,...keep};A.deck=[];A.warn=[];saveA();renderAdmin();window.scrollTo(0,0);toast("↺ 문제 설정을 초기화했어요");
+  });
   $("#cBuild").addEventListener("click",()=>{upd();const r=buildDeck(A.cfg);A.deck=r.deck;A.warn=r.warn;A.info=r.info;A.want=r.want;saveA();drawDeck();$("#cDeck").scrollIntoView({behavior:"smooth"})});
   const drawDeptList=list=>{
     $("#cDeptList").innerHTML=list.map((d,k)=>`<div class="drow"><input value="${esc(d)}" maxlength="12" placeholder="예: 중1-1반"><button class="mini" data-dx="${k}">✕</button></div>`).join("");
