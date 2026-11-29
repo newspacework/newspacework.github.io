@@ -663,7 +663,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026112920";
+const BUILD="2026112921";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -696,6 +696,7 @@ function onCtl(x,t){
       if(me.n!==n||me.g!==g){store.set(ME_KEY,{n,g});if(Date.now()-t<15000)toast(`📢 진행자가 「${n} · ${g}」(으)로 고쳤어요`)}}}
   else if(x.k==="dp"){if(Array.isArray(x.depts)&&x.depts.length){const old=P.depts;P.depts=x.depts.slice(0,60);const me=store.get(ME_KEY);
       if(me){const k=old.indexOf(me.g);if(k>=0&&P.depts[k]&&P.depts[k]!==me.g){store.set(ME_KEY,{n:me.n,g:P.depts[k]});if(Date.now()-t<15000)toast(`📢 반 이름이 「${P.depts[k]}」(으)로 바뀌었어요`)}}}}
+  else if(x.k==="rk"||x.k==="cr"){if(x.fin)return;P.rk={top:x.k==="rk"?x.top:null,dep:x.dep,i:P.lastRvI};P.showRk=true}
   else if(x.k==="rev"){P.alive=true;if(P.phase==="rv"||P.phase==="lobby")renderSoon()}
   else if(x.k==="bye"){P.bye={msg:String(x.msg||"").slice(0,200),t};P.showRes=false;if(Date.now()-t<15000)buzz([60,60,60])}
   else if(x.k==="end"){P.end=x;P.phase="end";P.bye=null;const sc=parseSc(x.sc);const me=sc.findIndex(e=>e.d===deviceId());
@@ -720,6 +721,13 @@ function renderPlayer(){
         <p class="note" style="margin:0;font-size:16px;line-height:1.6">대회가 열리면 이 화면이<br>자동으로 입장 화면으로 바뀌어요.</p></div>
       <p style="text-align:center;margin-top:18px"><a href="#admin" style="color:var(--mut);font:700 14px 'Noto Sans KR'">🛠 진행자 화면</a></p>`;
     {const h=$("#pShutT");if(h){let f=44;while(h.scrollWidth>h.clientWidth+1&&f>14){f--;h.style.fontSize=f+"px"}}}   /* 제목 한 줄 */
+    return;
+  }
+  if(!joined()&&P.phase==="end"&&P.end){
+    show("pl");const E=P.end,king=E.top&&E.top[0];
+    $("#pl").innerHTML=`<div class="stripe"></div><h1 style="text-align:center">🏁 대회 끝!</h1><p class="note" style="text-align:center;margin-top:-6px">${esc(P.title)}</p>
+      ${king?`<div class="card" style="text-align:center;padding:12px"><p class="note">👑 이번 대회 퀴즈왕</p><p style="font:900 26px 'Noto Sans KR'">${esc(king[0])} <small class="note">${esc(P.depts[king[1]]||"")} · ${king[2]}점</small></p></div>`:""}
+      ${phoneTop10(E.top)}${phoneClsAll(E.dep)}<p class="note" style="text-align:center">수고했어요! 🙌</p>`;
     return;
   }
   if(!joined()){
@@ -772,7 +780,7 @@ function renderPlayer(){
       <div class="card" style="text-align:center"><p class="note">나의 최종 점수</p>
         ${m?`<p class="resbig" style="color:var(--gold2)">${m.s}점</p><p class="status" style="margin:0">${res.length}문제 중 <b>${nOk}</b>개 정답</p>`:`<p class="status">이번 대회 기록이 없어요</p>`}</div>
       ${king?`<div class="card" style="text-align:center;padding:12px"><p class="note">👑 이번 대회 퀴즈왕</p><p style="font:900 26px 'Noto Sans KR'">${esc(king[0])} <small class="note">${esc(P.depts[king[1]]||"")} · ${king[2]}점</small></p></div>`:""}
-      ${phoneTop10(E.top)}${phoneCls3(E.dep)}
+      ${phoneTop10(E.top)}${phoneClsAll(E.dep)}
       ${res.length?`<details class="card sec" style="padding:12px"><summary style="font-weight:900;cursor:pointer">📝 내 답 돌아보기 <span class="note">(⭕ ${nOk} · ❌ ${res.filter(r=>r.a&&!r.ok).length} · ⏰ ${res.filter(r=>!r.a).length})</span></summary><div class="rvws">${review}</div></details>`:""}
       ${P.bye?'<button class="btn sub" id="pBye">🙏 마무리 인사로 돌아가기</button>':'<p class="note" style="text-align:center">수고했어요! 🙌</p>'}`;
     {const b=$("#pBye");if(b)b.addEventListener("click",()=>{P.showRes=false;renderPlayer();window.scrollTo(0,0)})}
@@ -798,6 +806,15 @@ function renderPlayer(){
     el.innerHTML=`${head}${qhd}<p class="qtext" style="font-size:19px">${qTextHtml(q)}</p>${msg}<p class="status">${dead?(P.phase==="q"?"👀 문제를 보면서 마음속으로 같이 풀어 봐요":"⏰ 마감! 정답 공개를 기다려 주세요"):P.phase==="q"?(funOn()?"✅ 제출 완료! 두근두근 💓 친구들 기다리는 중…":"✅ 제출 완료! 결과를 기다려 주세요"):(funOn()?"⏰ 마감! 정답 공개까지 숨 참기 😤":"⏰ 마감! 정답 공개를 기다려 주세요")}</p>`;
     return;
   }
+  if(P.phase==="rv"&&P.rk&&P.rk.i===P.lastRvI&&P.showRk){
+    const m=P.me;
+    el.innerHTML=`${head}<h2 style="text-align:center;margin:6px 0">📊 지금 순위 <small class="note">(Q${q.i+1}까지)</small></h2>
+      ${m?`<div class="card" style="text-align:center;padding:12px"><p class="note">나는</p><p style="font:900 24px 'Noto Sans KR';margin:2px 0">전체 ${m.rank}등 <small class="note">/ ${m.of}명</small></p><p class="note" style="margin:0">우리 반 ${m.grank}등 / ${m.gof}명 · ${m.s}점</p></div>`:""}
+      ${P.rk.top?phoneTop10(P.rk.top):""}${phoneClsAll(P.rk.dep)}
+      <button class="btn sub" id="pRkX">↩ 정답 화면 보기</button><p class="status" style="font-size:15px;color:var(--mut)">${q.i+1<q.n?"다음 문제를 기다려요…":"최종 발표를 기다려요…"}</p>`;
+    $("#pRkX").addEventListener("click",()=>{P.showRk=false;renderPlayer()});
+    return;
+  }
   if(P.phase==="rv"){
     const R=P.rv;let ok=false;
     if(my){if(q.t==="sa")ok=(R.acc||[]).includes(norm(my.a));else ok=my.a===R.cor}
@@ -815,6 +832,8 @@ function renderPlayer(){
 /* 폰에는 자기 순위 대신 TOP 10과 반 TOP 3만 */
 function phoneTop10(top){const t=(top||[]).slice(0,10);if(!t.length)return "";
   return `<div class="card sec" style="padding:12px"><h3>👑 TOP 10</h3><div class="ptop">${t.map((r,k)=>`<div><b>${["🥇","🥈","🥉"][k]||k+1}</b><span>${esc(r[0])} <em>${esc(P.depts[r[1]]||"")}</em></span><i>${r[2]}점</i></div>`).join("")}</div></div>`}
+function phoneClsAll(dep){const d=dep||[];if(d.length<2)return "";const me=store.get(ME_KEY),mg=me?P.depts.indexOf(me.g):-1;
+  return `<div class="card sec" style="padding:12px"><h3>🏫 반별 순위 <span class="note">(반 평균)</span></h3><div class="ptop">${d.map((x,k)=>`<div style="${x.g===mg?"background:#fff4c2;border-radius:8px":""}"><b>${["🥇","🥈","🥉"][k]||k+1}</b><span>${esc(P.depts[x.g]||"")} <em>${x.cnt}명</em></span><i>${x.avg}점</i></div>`).join("")}</div></div>`}
 function phoneCls3(dep){const d=(dep||[]).slice(0,3);if(d.length<2)return "";
   return `<div class="card sec" style="padding:12px"><h3>🏫 반별 TOP 3 <span class="note">(반 평균)</span></h3><div class="ptop">${d.map((x,k)=>`<div><b>${["🥇","🥈","🥉"][k]}</b><span>${esc(P.depts[x.g]||"")}</span><i>${x.avg}점</i></div>`).join("")}</div></div>`}
 function answer(a){
@@ -988,13 +1007,13 @@ function slimDep(dep,max){dep=dep.map(d=>({g:d.g,avg:d.avg,cnt:d.cnt,top:d.top})
 async function showClsRank(){
   const list=computeStandings().list;
   const ok=await ctl({k:"cr",r:A.rid,dep:slimDep(deptSummary(list),3000),fin:A.phase==="end"});
-  if(ok)toast("큰 화면에 반별 순위를 띄웠어요");
+  if(ok)toast(A.phase==="end"?"큰 화면에 반별 순위를 띄웠어요":"큰 화면·학생 폰에 반별 순위를 띄웠어요");
 }
 async function showRank(){
   const list=computeStandings().list;
   const dep=slimDep(deptSummary(list),2400);
   await ctl({k:"rk",r:A.rid,top:list.slice(0,10).map(r=>[r.n,r.g,r.s,r.a?1:0]),dep,elim:!!A.cfg.elim});
-  toast("큰 화면에 순위를 띄웠어요");
+  toast("큰 화면·학생 폰에 순위를 띄웠어요");
 }
 async function revive(){
   if(!await ask("탈락한 사람을 모두 부활시킬까요?","🔔 패자부활"))return;
