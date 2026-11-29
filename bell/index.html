@@ -175,6 +175,17 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:2px}
 .modal{position:fixed;inset:0;background:rgba(28,29,63,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
 .modal .card{width:min(440px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .modal.hist .card>*{flex-shrink:0}
+.modal.hist.dash{align-items:flex-start;overflow:auto;padding:2vh 2vw}
+.modal.hist.dash .card{width:min(1100px,100%);max-height:none;overflow:visible;gap:14px}
+.pods{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:6px 0}
+.pod{display:flex;flex-direction:column;align-items:center;width:min(200px,30%);text-align:center}
+.pod .pm{font-size:34px}.pod b{font:900 22px 'Noto Sans KR';word-break:keep-all}.pod small{color:var(--mut);font-weight:700}.pod i{font-style:normal;font-weight:900;color:var(--gold2);margin-bottom:4px}
+.pod .pb{width:100%;background:var(--gold);border:3px solid var(--ink);border-radius:12px 12px 0 0;display:flex;align-items:center;justify-content:center;font:900 30px 'Noto Sans KR'}
+.pod.p1 .pb{height:110px}.pod.p2 .pb{height:80px;background:#dfe3ea}.pod.p3 .pb{height:60px;background:#f1c08f}
+.dgrid{display:grid;grid-template-columns:3fr 2fr;gap:18px}@media(max-width:760px){.dgrid{grid-template-columns:1fr}}
+.ptable.rk td{font-size:15px;padding:8px 6px}.ptable.rk tr.top td{background:#fff3c4}
+@media print{body.printdash>*:not(.modal){display:none!important}body.printdash .modal{position:static;background:none;padding:0}body.printdash .modal .card{box-shadow:none;border:none}body.printdash .mini{display:none}}
+
 .rvws{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .rvw{display:flex;gap:10px;align-items:flex-start;border-top:1px solid #eee;padding-top:8px;text-align:left}
 .rvw>b{font-size:20px;flex:none}.rvw p{margin:0;font-weight:700;font-size:15px}.rvw small{color:var(--mut)}
@@ -1097,19 +1108,32 @@ function histModal(view){
     if(v){busy("불러오는 중…");let r=null;try{r=await getRec(v)}catch(e){}
       if(!r){toast("기록을 불러오지 못했어요");draw();return}
       const cl=g=>esc(r.cls[g]||"?");
-      const rows=r.pl.map((p,k)=>`<tr class="${r.elim&&!p[4]?"dead":""}"><td>${k+1}</td><td>${esc(p[0])}</td><td>${cl(p[1])}</td><td class="r">${p[2]}<small class="note" style="display:block">${p[3]}개</small></td></tr>`).join("");
-      const deps=r.dep.map((d,k)=>`<tr><td>${["🥇","🥈","🥉"][k]||k+1}</td><td>${cl(d[0])}</td><td class="r">${d[1]}점</td><td class="r">${d[2]}명</td></tr>`).join("");
+      const pl=r.pl,n=pl.length,avg=n?fmt1(pl.reduce((t,p)=>t+p[2],0)/n):0,mx=n?Math.max(...pl.map(p=>p[2])):0;
+      const qs=r.qs.map((q,i)=>({...q,i})).filter(q=>q.rv);const rate=q=>q.n?Math.round(q.ok/q.n*100):0;
+      const hard=[...qs].sort((x,y)=>rate(x)-rate(y))[0];const kc=r.dep[0];
+      const pod=[1,0,2].map(k=>pl[k]?`<div class="pod p${k+1}"><span class="pm">${["🥇","🥈","🥉"][k]}</span><b>${esc(pl[k][0])}</b><small>${cl(pl[k][1])}</small><i>${pl[k][2]}점</i><div class="pb">${k+1}</div></div>`:"").join("");
+      const rows=pl.map((p,k)=>`<tr class="${r.elim&&!p[4]?"dead":""}${k<3?" top":""}"><td>${k<3?["🥇","🥈","🥉"][k]:k+1}</td><td><b>${esc(p[0])}</b></td><td>${cl(p[1])}</td><td class="r">${p[3]}개</td><td class="r">${p[2]}점</td></tr>`).join("");
+      const deps=r.dep.map((d,k)=>`<tr class="${k<3?"top":""}"><td>${["🥇","🥈","🥉"][k]||k+1}</td><td><b>${cl(d[0])}</b></td><td class="r">${d[2]}명</td><td class="r">${d[1]}점</td></tr>`).join("");
       const TN={mc:"4지",ox:"O/X",sa:"주관식"};
-      const qrows=r.qs.map((q,i)=>`<tr><td>${i+1}</td><td>${esc(q.tx)}<small class="note" style="display:block">${TN[q.t]||""} · ${esc(q.c||"")} · 정답 ${esc(q.a)}</small></td><td class="r">${q.rv?(q.n?Math.round(q.ok/q.n*100)+"%":"-"):"<small>미진행</small>"}<small class="note" style="display:block">${q.rv?`${q.ok}/${q.n}`:""}</small></td></tr>`).join("");
-      m.innerHTML=`<div class="card" style="width:min(640px,100%)">
-        <div class="row" style="justify-content:space-between"><button class="mini" data-h="back">← 목록</button><button class="mini" data-hdel="${esc(r.id)}" style="background:#ffe4e6">🗑 이 기록 삭제</button></div>
-        <h2>${esc(r.title)}</h2>
-        <p class="note">${fmtDT(r.st)} · 참가 ${r.pl.length}명 · ${r.done}/${r.nq}문제 진행${r.status!=="done"?" · <b style='color:#c0392b'>중간 종료</b>":""}${r.elim?" · 🔔 탈락제":""}${r.range?`<br>범위: ${esc(r.range)}`:""}</p>
-        <h3>🏫 반 순위 (평균)</h3><table class="ptable"><thead><tr><th>#</th><th>반</th><th style="text-align:right">평균</th><th style="text-align:right">인원</th></tr></thead><tbody>${deps||"<tr><td colspan=4>-</td></tr>"}</tbody></table>
-        <h3>👥 개인 순위</h3><div><table class="ptable"><thead><tr><th>#</th><th>이름</th><th>반</th><th style="text-align:right">점수</th></tr></thead><tbody>${rows||"<tr><td colspan=4>-</td></tr>"}</tbody></table></div>
-        <h3>📝 문제별 정답률</h3><div><table class="ptable"><tbody>${qrows}</tbody></table></div>
-        <button class="btn sub" data-h="close">닫기</button></div>`;
+      const qrows=qs.map(q=>`<div class="qrate"><b style="flex:none;width:34px">Q${q.i+1}</b><span style="flex:1;min-width:0">${esc(q.tx)}<small class="note" style="display:block">${TN[q.t]||""} · ${esc(q.c||"")} · 정답 ${esc(q.a)}</small></span><span class="bar"><i style="width:${rate(q)}%"></i></span><b style="flex:none;width:70px;text-align:right">${rate(q)}%<small class="note" style="display:block">${q.ok}/${q.n}</small></b></div>`).join("");
+      m.classList.add("dash");
+      m.innerHTML=`<div class="card">
+        <div class="row" style="justify-content:space-between"><button class="mini" data-h="back">← 목록</button><span style="flex:1"></span><button class="mini" data-hprint="1">🖨 인쇄</button><button class="mini" data-hdel="${esc(r.id)}" style="background:#ffe4e6">🗑 삭제</button><button class="mini" data-h="close">✕ 닫기</button></div>
+        <div style="text-align:center"><h1 style="font-size:32px;margin:4px 0">📊 ${esc(r.title)}</h1>
+          <p class="note">${fmtDT(r.st)}${r.status!=="done"?" · <b style='color:#c0392b'>중간 종료</b>":""}${r.elim?" · 🔔 탈락제":""}${r.range?` · 범위: ${esc(r.range)}`:""}</p></div>
+        <div class="kpis"><div class="kpi"><small>참가</small><b>${n}명</b></div><div class="kpi"><small>진행 문제</small><b>${r.done}/${r.nq}</b></div><div class="kpi"><small>전체 평균</small><b>${avg}점</b></div><div class="kpi"><small>최고 점수</small><b>${mx}점</b></div>
+          ${kc?`<div class="kpi" style="background:#fff3c4"><small>🏫 1등 반</small><b style="font-size:22px">${cl(kc[0])}</b><small>평균 ${kc[1]}점</small></div>`:""}
+          ${hard?`<div class="kpi"><small>😵 가장 어려웠던 문제</small><b style="font-size:22px">Q${hard.i+1} · ${rate(hard)}%</b></div>`:""}</div>
+        ${n?`<div class="pods">${pod}</div>`:""}
+        <div class="dgrid">
+          <div><h3>👥 개인 순위</h3><table class="ptable rk"><thead><tr><th>순위</th><th>이름</th><th>반</th><th style="text-align:right">정답</th><th style="text-align:right">점수</th></tr></thead><tbody>${rows||"<tr><td colspan=5>-</td></tr>"}</tbody></table></div>
+          <div><h3>🏫 반별 순위 <small class="note">(반 평균)</small></h3><table class="ptable rk"><thead><tr><th>순위</th><th>반</th><th style="text-align:right">인원</th><th style="text-align:right">평균</th></tr></thead><tbody>${deps||"<tr><td colspan=4>-</td></tr>"}</tbody></table></div>
+        </div>
+        ${qs.length?`<details><summary style="font-weight:900;cursor:pointer;font-size:18px">📝 문제별 정답률 <span class="note">(${qs.length}문제 · 누르면 펼쳐져요)</span></summary>${qrows}</details>`:""}
+      </div>`;
+      const pr=m.querySelector("[data-hprint]");if(pr)pr.addEventListener("click",()=>{const d=m.querySelector("details");if(d)d.open=true;document.body.classList.add("printdash");window.print();setTimeout(()=>document.body.classList.remove("printdash"),500)});
     }else{
+      m.classList.remove("dash");
       const all=items();const groups=new Map();for(const r of all){if(!groups.has(r.title))groups.set(r.title,[]);groups.get(r.title).push(r)}
       const tag=r=>r.unsync?" <small style='color:#c0392b'>☁️ 올리기 대기</small>":ghOn()&&!r.cloud?" <small class='note'>(이 PC만)</small>":"";
       const body=[...groups].map(([t,rs],gi)=>`<div class="card sec" style="padding:12px;margin:0">
