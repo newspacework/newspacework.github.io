@@ -174,6 +174,10 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:2px}
 #netw{position:fixed;left:10px;right:10px;top:10px;z-index:60;background:var(--no);color:#fff;border:3px solid var(--line);border-radius:14px;padding:12px;text-align:center;font-weight:700;box-shadow:4px 4px 0 var(--line)}
 .modal{position:fixed;inset:0;background:rgba(28,29,63,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
 .modal .card{width:min(440px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.modal.hist .card>*{flex-shrink:0}
+.modal.hist .hrow{display:flex;align-items:center;gap:8px;border-top:1px solid #eee;padding-top:6px}
+.modal.hist .hrow>.hopen{flex:1;min-width:0;text-align:left;background:none;border:none;box-shadow:none;padding:4px 0;font:900 15px "Noto Sans KR";color:var(--ink);cursor:pointer}
+.modal.hist .hrow>.mini{flex:none;width:auto}
 .dist{display:flex;flex-direction:column;gap:5px}
 .dist div{display:flex;align-items:center;gap:8px;font-weight:900}
 .dist i{display:block;height:20px;border-radius:5px;min-width:3px}
@@ -903,8 +907,77 @@ async function endContest(){
   if(!confirm("최종 결과를 발표할까요?"))return;
   const list=computeStandings().list;A.phase="end";saveA();
   const dep=slimDep(deptSummary(list),1200);
+  saveHistory(list,"done");
   await ctl({k:"end",r:A.rid,top:list.slice(0,10).map(r=>[r.n,r.g,r.s,r.a?1:0]),dep,sc:scString(list,2000),elim:!!A.cfg.elim});
   renderAdmin();
+}
+/* ======== 지난 대회 기록 (이 기기에만 저장) ======== */
+const HKEY="bell-history";
+function histAll(){const h=store.get(HKEY);return Array.isArray(h)?h:[]}
+function histPut(h){try{localStorage.setItem(HKEY,JSON.stringify(h));return true}catch(e){toast("⚠️ 저장 공간이 부족해요. 오래된 기록을 지워 주세요");return false}}
+function saveHistory(list,status){
+  if(!A||!A.rid)return;list=list||computeStandings().list;
+  const done=Object.keys(A.rvd||{}).filter(k=>A.rvd[k]).length;
+  if(status!=="done"&&(!done||!list.length))return;   /* 정답 공개 0개면 저장 안 함 */
+  const ds=deptsOf(A.cfg);const C=A.cfg;
+  const qs=A.deck.map((q,i)=>{const ids=A.rvd&&A.rvd[i]?activeIds(i):[];let ok=0,na=0;
+    for(const d of ids){const v=validAns(i,d);if(v){na++;if(isCorrect(q,i,v.a))ok++}}
+    return {t:q.t,c:q.c,tx:String(q.tx||"").slice(0,120),a:String(q.t==="ox"?q.ox:q.ans||"").slice(0,40),rv:!!(A.rvd&&A.rvd[i]),n:ids.length,na,ok}});
+  const rec={id:A.rid,title:C.title||DEFAULT_TITLE,t:Date.now(),st:A.openT||Date.now(),status,range:C.range||"",elim:!!C.elim,
+    nq:A.deck.length,done,cls:ds,
+    pl:list.map(r=>[r.n,r.g,r.s,r.ok,r.a?1:0]),
+    dep:deptSummary(list).map(x=>[x.g,x.avg,x.cnt]),qs};
+  const h=histAll().filter(x=>x.id!==rec.id);h.unshift(rec);
+  if(histPut(h.slice(0,200))&&status==="done")toast("📚 대회 기록을 저장했어요");
+}
+function fmtDT(t){const d=new Date(t),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function histModal(view){
+  document.querySelectorAll(".modal.hist").forEach(x=>x.remove());
+  const m=document.createElement("div");m.className="modal hist";document.body.appendChild(m);
+  m.addEventListener("click",e=>{if(e.target===m)m.remove()});
+  const draw=v=>{
+    const h=histAll();
+    if(v){const r=h.find(x=>x.id===v);if(!r){draw();return}
+      const cl=g=>esc(r.cls[g]||"?");
+      const rows=r.pl.map((p,k)=>`<tr class="${r.elim&&!p[4]?"dead":""}"><td>${k+1}</td><td>${esc(p[0])}</td><td>${cl(p[1])}</td><td class="r">${p[2]}<small class="note" style="display:block">${p[3]}개</small></td></tr>`).join("");
+      const deps=r.dep.map((d,k)=>`<tr><td>${["🥇","🥈","🥉"][k]||k+1}</td><td>${cl(d[0])}</td><td class="r">${d[1]}점</td><td class="r">${d[2]}명</td></tr>`).join("");
+      const TN={mc:"4지",ox:"O/X",sa:"주관식"};
+      const qrows=r.qs.map((q,i)=>`<tr><td>${i+1}</td><td>${esc(q.tx)}<small class="note" style="display:block">${TN[q.t]||""} · ${esc(q.c||"")} · 정답 ${esc(q.a)}</small></td><td class="r">${q.rv?(q.n?Math.round(q.ok/q.n*100)+"%":"-"):"<small>미진행</small>"}<small class="note" style="display:block">${q.rv?`${q.ok}/${q.n}`:""}</small></td></tr>`).join("");
+      m.innerHTML=`<div class="card" style="width:min(640px,100%)">
+        <div class="row" style="justify-content:space-between"><button class="mini" data-h="back">← 목록</button><button class="mini" data-hdel="${esc(r.id)}" style="background:#ffe4e6">🗑 이 기록 삭제</button></div>
+        <h2>${esc(r.title)}</h2>
+        <p class="note">${fmtDT(r.st)} · 참가 ${r.pl.length}명 · ${r.done}/${r.nq}문제 진행${r.status!=="done"?" · <b style='color:#c0392b'>중간 종료</b>":""}${r.elim?" · 🔔 탈락제":""}${r.range?`<br>범위: ${esc(r.range)}`:""}</p>
+        <h3>🏫 반 순위 (평균)</h3><table class="ptable"><thead><tr><th>#</th><th>반</th><th style="text-align:right">평균</th><th style="text-align:right">인원</th></tr></thead><tbody>${deps||"<tr><td colspan=4>-</td></tr>"}</tbody></table>
+        <h3>👥 개인 순위</h3><div><table class="ptable"><thead><tr><th>#</th><th>이름</th><th>반</th><th style="text-align:right">점수</th></tr></thead><tbody>${rows||"<tr><td colspan=4>-</td></tr>"}</tbody></table></div>
+        <h3>📝 문제별 정답률</h3><div><table class="ptable"><tbody>${qrows}</tbody></table></div>
+        <button class="btn sub" data-h="close">닫기</button></div>`;
+    }else{
+      const groups=new Map();for(const r of h){if(!groups.has(r.title))groups.set(r.title,[]);groups.get(r.title).push(r)}
+      const body=[...groups].map(([t,rs],gi)=>`<div class="card sec" style="padding:12px;margin:0">
+          <div class="row" style="justify-content:space-between"><h3 style="flex:none">🏆 ${esc(t)} <small class="note">${rs.length}회</small></h3><button class="mini" data-hdelg="${gi}" style="background:#ffe4e6">🗑 전부</button></div>
+          ${rs.map(r=>{const w=r.pl[0];return `<div class="hrow">
+            <button class="hopen" data-h="${esc(r.id)}">${fmtDT(r.st)}${r.status!=="done"?" <b style='color:#c0392b'>(중간 종료)</b>":""}<small class="note" style="display:block">참가 ${r.pl.length}명 · ${r.done}/${r.nq}문제${w?` · 👑 ${esc(w[0])} ${w[2]}점`:""}</small></button>
+            <button class="mini" data-hdel="${esc(r.id)}" title="삭제">🗑</button></div>`}).join("")}</div>`).join("");
+      m.innerHTML=`<div class="card" style="width:min(560px,100%)"><h2>📚 지난 대회 기록</h2>
+        <p class="note">대회가 끝나면(🏆 최종 결과 발표) 자동 저장돼요. 문제를 진행하다 리셋하면 '중간 종료'로 저장돼요. 기록은 <b>이 진행자 폰(브라우저)에만</b> 있어요.</p>
+        <input id="hQ" placeholder="🔍 대회 이름으로 찾기" style="margin:0">
+        <div id="hList" style="display:flex;flex-direction:column;gap:10px">${body||'<p class="status">아직 저장된 기록이 없어요</p>'}</div>
+        ${h.length?'<button class="btn red" data-h="wipe">🗑 모든 기록 완전 삭제</button>':""}
+        <button class="btn sub" data-h="close">닫기</button></div>`;
+      const q=m.querySelector("#hQ");q.addEventListener("input",()=>{const v=q.value.trim();m.querySelectorAll("#hList>.card").forEach(c=>{c.style.display=!v||c.querySelector("h3").textContent.includes(v)?"":"none"})});
+      m.querySelectorAll("[data-hdelg]").forEach(b=>b.addEventListener("click",()=>{const [t,rs]=[...groups][+b.dataset.hdelg];
+        if(!confirm(`「${t}」 기록 ${rs.length}개를 모두 삭제할까요?\n삭제하면 되돌릴 수 없어요.`))return;
+        histPut(histAll().filter(x=>x.title!==t));toast("삭제했어요");draw()}));
+    }
+    m.querySelectorAll("[data-h]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.h;
+      if(k==="close")m.remove();else if(k==="back")draw();
+      else if(k==="wipe"){if(!confirm("저장된 모든 대회 기록을 완전히 삭제할까요?\n삭제하면 되돌릴 수 없어요."))return;store.del(HKEY);toast("모든 기록을 삭제했어요");draw()}
+      else draw(k)}));
+    m.querySelectorAll("[data-hdel]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.hdel;const r=histAll().find(x=>x.id===id);if(!r)return;
+      if(!confirm(`「${r.title}」 ${fmtDT(r.st)} 기록을 삭제할까요?\n삭제하면 되돌릴 수 없어요.`))return;
+      histPut(histAll().filter(x=>x.id!==id));toast("삭제했어요");draw()}));
+  };
+  draw(view);
 }
 function adminTick(){
   if(!A||A.phase!=="run")return;const i=A.cur;if(qState(i)!=="live")return;
@@ -927,7 +1000,7 @@ function renderSetup(el){
   const C=A.cfg;
   el.innerHTML=`
   <div class="stripe"></div>
-  <div class="row" style="justify-content:space-between"><h1 style="font-size:36px;flex:none">🛠 골든벨 준비</h1><div class="alinks" style="flex:none"><a href="#board" target="_blank" rel="noopener">📺 큰 화면</a><button id="aOut">나가기</button></div></div>
+  <div class="row" style="justify-content:space-between"><h1 style="font-size:36px;flex:none">🛠 골든벨 준비</h1><div class="alinks" style="flex:none"><a href="#board" target="_blank" rel="noopener">📺 큰 화면</a><button id="aHist">📚 지난 대회</button><button id="aOut">나가기</button></div></div>
   <div class="card sec">
     <h2>1. 대회 정보</h2>
     <div><label for="cTitle">대회 이름</label><input id="cTitle" maxlength="30" value="${esc(C.title)}"></div>
@@ -1050,6 +1123,7 @@ function renderSetup(el){
     $("#cOxN").value=Math.round(t*.2);$("#cSaN").value=Math.round(t*.15);$("#cNsN").value=Math.max(1,Math.round(t*.1));$("#cGkN").value=Math.max(1,Math.round(t*.1));el.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x===b));upd()}));
   $("#cTotal").addEventListener("input",()=>el.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",+x.dataset.t===+$("#cTotal").value)));
   $("#aOut").addEventListener("click",()=>{store.del("bell-admin-ok");location.hash="";});
+  $("#aHist").addEventListener("click",()=>histModal());
   $("#cBuild").addEventListener("click",()=>{upd();const r=buildDeck(A.cfg);A.deck=r.deck;A.warn=r.warn;A.info=r.info;A.want=r.want;saveA();drawDeck();$("#cDeck").scrollIntoView({behavior:"smooth"})});
   const drawDeptList=list=>{
     $("#cDeptList").innerHTML=list.map((d,k)=>`<div class="drow"><input value="${esc(d)}" maxlength="12" placeholder="예: 중1-1반"><button class="mini" data-dx="${k}">✕</button></div>`).join("");
@@ -1128,7 +1202,7 @@ function drawDeck(){
 function renderRun(el){
   const C=A.cfg,ds=deptsOf(C);const S=computeStandings();const list=S.list;
   const counts=ds.map((g,gi)=>`${esc(g)} ${list.filter(r=>r.g===gi).length}`).join(" · ");
-  const links=`<div class="alinks"><a href="#board" target="_blank" rel="noopener">📺 큰 화면 열기</a><button id="aCopy">🔗 학생 주소 복사</button><button id="aNew" style="background:#ffe4e6">🔄 게임 리셋</button><button id="aOut">나가기</button><span id="aConn" class="note" style="align-self:center">${L.resConn&&L.ctlConn?"● 연결됨":"○ 연결 중…"}</span></div>`;
+  const links=`<div class="alinks"><a href="#board" target="_blank" rel="noopener">📺 큰 화면 열기</a><button id="aCopy">🔗 학생 주소 복사</button><button id="aNew" style="background:#ffe4e6">🔄 게임 리셋</button><button id="aHist">📚 지난 대회</button><button id="aOut">나가기</button><span id="aConn" class="note" style="align-self:center">${L.resConn&&L.ctlConn?"● 연결됨":"○ 연결 중…"}</span></div>`;
   let main="";
   if(A.phase==="lobby"){
     main=`<div class="card sec" style="text-align:center"><h2>🔔 학생 입장 중</h2><p class="prog">${list.length}명</p><p class="note">${counts||"아직 아무도 없어요"}</p>
@@ -1220,7 +1294,7 @@ function renderRun(el){
   on("#aKey",()=>{keyHidden=!keyHidden;store.set("bell-keyhide",keyHidden);renderAdmin()});
   on("#aCopy",()=>{try{navigator.clipboard.writeText(joinUrl());toast("학생 접속 주소를 복사했어요")}catch(e){toast(joinUrl())}});
   on("#aOut",()=>{store.del("bell-admin-ok");location.hash=""});
-  on("#aNew",resetMenu);
+  on("#aNew",resetMenu);on("#aHist",()=>histModal());
   el.querySelectorAll("[data-cf]").forEach(b=>b.addEventListener("click",()=>{const g=+b.dataset.cf;L.filt=L.filt===g?null:g;renderAdmin(true)}));
   on("#aFiltOff",e=>{e.preventDefault();L.filt=null;renderAdmin(true)});
   on("#aCls",editClasses);
@@ -1243,6 +1317,7 @@ function resetMenu(){
   m.querySelectorAll("[data-rs]").forEach(b=>b.addEventListener("click",async()=>{
     const k=b.dataset.rs;m.remove();if(k==="no")return;
     const old=A.rid;
+    if(old&&A.phase!=="end")try{saveHistory(null,"partial")}catch(e){}
     if(old)await ctl({k:"reset",r:old});
     if(L.unsubRes){L.unsubRes();L.unsubRes=null}
     clearTimeout(L.closeT);L.filt=null;
