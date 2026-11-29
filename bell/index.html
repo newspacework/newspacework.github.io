@@ -597,7 +597,7 @@ function swapOne(deck,i,cfg){
 
 /* ======================= 학생 ======================= */
 const ME_KEY="bell-me",JOINED_KEY="bell-joined";
-let P={rid:null,openT:0};
+let P={rid:null,openT:0};let SHUT=0;   /* 진행자가 골든벨을 완전 종료한 시각 */
 function freshP(x,t){return {rid:x.r,openT:t,title:x.title||DEFAULT_TITLE,depts:Array.isArray(x.depts)&&x.depts.length?x.depts.slice(0,60):DEFAULT_DEPTS,cm:validCm(x.cm),n:x.n||0,elim:!!x.elim,
   phase:"lobby",q:null,qStart:0,dl:0,rv:null,prevS:0,lastS:0,me:null,alive:true,lastRvI:-1,end:null,qs:{},rvs:{},bye:null,showRes:false}}
 const mineKey=()=>"bell-ans-"+P.rid;
@@ -657,7 +657,8 @@ function sendJoin(){
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 function onCtl(x,t){
   if(x.k==="info"){if(t>=INFO.t&&typeof x.title==="string"){INFO={title:x.title.slice(0,30),t,fun:!!x.fun};store.set("bell-title",INFO.title);if(!P.rid||t>=P.openT)setFun(INFO.fun);if(P.rid&&t>=P.openT)P.title=INFO.title;if(!joined())showTitle(P.rid?P.title:INFO.title)}return}
-  if(x.k==="open"){if(t<P.openT)return;P=freshP(x,t);setFun(x.fun);if(P.cm){store.set("bell-cm",P.cm);store.del("bell-cmoff")}else{store.del("bell-cm");store.set("bell-cmoff",1)}jsel={};
+  if(x.k==="shut"){if(t<P.openT||t<SHUT)return;SHUT=t;P={rid:null,openT:t};store.del(JOINED_KEY);renderSoon();return}
+  if(x.k==="open"){if(t<P.openT)return;if(t>SHUT)SHUT=0;P=freshP(x,t);setFun(x.fun);if(P.cm){store.set("bell-cm",P.cm);store.del("bell-cmoff")}else{store.del("bell-cm");store.set("bell-cmoff",1)}jsel={};
     if(store.get(JOINED_KEY)!==P.rid&&store.get(ME_KEY)&&document.visibilityState!=="hidden"&&Date.now()-t<6*3600e3){
       const me=store.get(ME_KEY);if(P.depts.includes(me.g))sendJoin()}
     renderSoon();return}
@@ -698,6 +699,14 @@ function tickPlayer(){
   }
 }
 function renderPlayer(){
+  if(SHUT&&!P.rid){
+    show("pl");
+    $("#pl").innerHTML=`<div style="text-align:center;padding:12vh 0 2vh"><p style="font-size:84px;margin:0" class="bell">🔔</p>
+      <h1 style="margin:10px 0 6px">${esc(INFO.title||DEFAULT_TITLE)}</h1></div>
+      <div class="card" style="text-align:center"><h2 style="margin:0 0 6px">🔒 지금은 오픈 전이에요</h2>
+        <p class="note" style="margin:0;font-size:16px;line-height:1.6">다음 대회가 열리면 이 화면에서<br>바로 입장할 수 있어요.</p></div>`;
+    return;
+  }
   if(!joined()){
     show("join");
     showTitle(P.rid?P.title:INFO.title);
@@ -1003,6 +1012,15 @@ async function sendDash(r){
   const ok=await ctl(msg);if(ok)toast("📺 큰 화면에 대시보드를 띄웠어요");return ok;
 }
 async function dashOff(){if(await ctl({k:"dash",off:1}))toast("📺 큰 화면에서 대시보드를 내렸어요")}
+/* 골든벨 완전 종료: 학생·큰 화면은 '오픈 전' 안내만 */
+async function shutAll(){
+  if(!await ask(`골든벨을 완전히 종료할까요?<br><small class='note'>학생 폰과 큰 화면에는 <b>'지금은 오픈 전이에요'</b> 안내만 나오고, 이 대회에는 다시 들어올 수 없어요.${A.rid&&A.phase!=="end"?"<br>진행 중인 기록은 '중간 종료'로 저장해요.":""}</small>`,"🔒 완전 종료",true))return;
+  if(A.rid&&A.phase!=="end")try{saveHistory(null,"partial")}catch(e){}
+  if(!await ctl({k:"shut",r:A.rid||""}))return;
+  if(L.unsubRes){L.unsubRes();L.unsubRes=null}clearTimeout(L.closeT);L.filt=null;
+  A={cfg:A.cfg,deck:A.deck,warn:A.warn,phase:"setup"};saveA();renderAdmin();window.scrollTo(0,0);
+  toast("🔒 골든벨을 완전 종료했어요 · 학생 화면은 '오픈 전' 안내로 바뀌었어요");
+}
 /* 대회 종료: 학생 폰에 마무리 인사 */
 const BYE_DEF="오늘 성경 골든벨에 함께해 주셔서 감사합니다!\n말씀 안에서 승리하는 한 주 보내세요 🙏";
 function sendBye(){
@@ -1034,7 +1052,8 @@ function endDash(list,ds){
       <button class="btn" id="aDash" style="margin-top:10px">📺 대시보드를 큰 화면에 띄우기</button>
       <div class="big2"><button class="btn sub" id="aClsRank2">🏫 반별 시상대 (큰 화면)</button><button class="btn sub" id="aIndRank">👑 개인 시상대 (큰 화면)</button></div>
       <button class="btn dark" id="aBye" style="margin-top:6px">🙏 대회 종료 · 마무리 인사 보내기 (학생 폰)</button>${A.byeT?`<p class="note" style="text-align:center;margin:0">✅ ${fmtDT(A.byeT).slice(11)}에 마무리 인사를 보냈어요 · 다시 누르면 문구를 고쳐 다시 보내요</p>`:""}
-      <button class="btn sub" id="aReEnd" style="font-size:15px">📣 최종 결과 다시 보내기 (폰·큰 화면)</button></div>
+      <button class="btn sub" id="aReEnd" style="font-size:15px">📣 최종 결과 다시 보내기 (폰·큰 화면)</button>
+      <button class="btn red" id="aShut">🔒 골든벨 완전 종료 (학생·큰 화면 '오픈 전' 안내)</button></div>
     ${saveCard()}
     ${qs.length?`<details class="card sec"><summary style="font-weight:900;cursor:pointer;font-size:18px">📝 문제별 정답률 <span class="note">(${qs.length}문제 · 누르면 펼쳐져요)</span></summary>${qrows}</details>`:""}`;
 }
@@ -1536,7 +1555,7 @@ function renderRun(el){
   on("#aSubAll",()=>{L.subAll=!L.subAll;renderAdmin(true)});
   on("#aStart",()=>sendQ(0));on("#aSend",()=>sendQ(A.cur));on("#aClose",closeQ);on("#aReveal",revealQ);on("#aRank",showRank);on("#aRevive",revive);on("#aEnd",endContest);
   on("#aNext",()=>sendQ(A.cur+1));
-  on("#aReEnd",()=>{A.phase="run";endContest()});on("#aSaveGh",saveToGh);on("#aBye",sendBye);on("#aDash",()=>sendDash(buildRec(computeStandings().list,"done")));
+  on("#aReEnd",()=>{A.phase="run";endContest()});on("#aSaveGh",saveToGh);on("#aShut",shutAll);on("#aBye",sendBye);on("#aDash",()=>sendDash(buildRec(computeStandings().list,"done")));
   on("#aClsRank",showClsRank);on("#aClsRank2",showClsRank);on("#aIndRank",()=>ctl({k:"vw",r:A.rid,v:"end"}));
   on("#aSwap",()=>{const n=swapOne(A.deck,A.cur,A.cfg);if(!n){toast("바꿀 문제가 없어요");return}const o=A.deck[A.cur];n.s=n.t==="mc"?C.secMC:n.t==="ox"?C.secOX:C.secSA;n.x=o.x;A.deck[A.cur]=n;saveA();renderAdmin()});
   on("#aKey",()=>{keyHidden=!keyHidden;store.set("bell-keyhide",keyHidden);renderAdmin()});
@@ -1559,11 +1578,13 @@ function resetMenu(){
     <button class="btn" data-rs="same" style="font-size:19px">🔁 같은 문제로 처음부터<small style="display:block;font:700 13px 'Noto Sans KR'">입장한 학생은 자동으로 다시 들어와요</small></button>
     <button class="btn sub" data-rs="new">🎲 문제 새로 뽑아 처음부터<small style="display:block;font:700 13px 'Noto Sans KR';color:var(--mut)">같은 설정으로 문제만 다시 뽑아요 · 학생 자동 재입장</small></button>
     <button class="btn red" data-rs="all" style="font-size:19px">🗑 완전 리셋 (설정 화면으로)<small style="display:block;font:700 13px 'Noto Sans KR'">학생은 입장 화면으로 돌아가요</small></button>
+    <button class="btn dark" data-rs="shut" style="font-size:19px">🔒 골든벨 완전 종료<small style="display:block;font:700 13px 'Noto Sans KR'">학생 폰·큰 화면에 '오픈 전' 안내만 나와요</small></button>
     <button class="btn sub" data-rs="no">취소</button></div>`;
   document.body.appendChild(m);
   m.addEventListener("click",e=>{if(e.target===m)m.remove()});
   m.querySelectorAll("[data-rs]").forEach(b=>b.addEventListener("click",async()=>{
     const k=b.dataset.rs;m.remove();if(k==="no")return;
+    if(k==="shut"){shutAll();return}
     const old=A.rid;
     if(old&&A.phase!=="end")try{saveHistory(null,"partial")}catch(e){}
     if(old)await ctl({k:"reset",r:old});
@@ -1628,7 +1649,7 @@ function initBoard(){
   subscribe(CTL,"all",onBoardCtl,ok=>{const c=$("#bConn");if(c)c.textContent=ok?"● 연결됨":"○ 연결 중…"});
   setInterval(boardTick,200);
 }
-const boardIdle=()=>{$("#board").innerHTML=`<div class="bwrap" style="justify-content:center;align-items:center;gap:3vh;height:100vh"><p style="font-size:14vh;margin:0" class="bell">🔔</p><p class="btitle glow" style="text-align:center;font-size:10vh;line-height:1.15">${titleHtml(INFO.title)}</p><p class="hype" id="bHype">${HYPE[0]}</p><p class="bex" style="font-size:2.6vh;opacity:.8">진행자가 대회를 열면 여기에 입장 QR이 떠요</p></div>`};
+const boardIdle=()=>{$("#board").innerHTML=`<div class="bwrap" style="justify-content:center;align-items:center;gap:3vh;height:100vh"><p style="font-size:14vh;margin:0" class="bell">🔔</p><p class="btitle glow" style="text-align:center;font-size:10vh;line-height:1.15">${titleHtml(INFO.title)}</p><p class="hype" id="bHype">${HYPE[0]}</p><p class="bex" style="font-size:${B.shut?"4vh":"2.6vh"};opacity:.8">${B.shut?"🔒 지금은 오픈 전이에요":"진행자가 대회를 열면 여기에 입장 QR이 떠요"}</p></div>`};
 function boardFx(){if(document.querySelector(".floaty"))return;const f=document.createElement("div");f.className="floaty";const em=["🔔","📖","✨","❓","💡","⭐","🎉","🙏","👑","🔥"];
   for(let k=0;k<18;k++){const e=document.createElement("span");e.textContent=em[k%em.length];e.style.left=(Math.random()*96)+"vw";e.style.animationDuration=(14+Math.random()*16)+"s";e.style.animationDelay=(-Math.random()*25)+"s";e.style.fontSize=(3+Math.random()*4)+"vh";f.appendChild(e)}
   document.body.appendChild(f);let h=0;setInterval(()=>{const el=$("#bHype");if(!el)return;h++;el.style.opacity=0;setTimeout(()=>{el.textContent=HYPE[h%HYPE.length];el.style.opacity=1},400)},3500)}
@@ -1638,6 +1659,7 @@ function onBoardCtl(x,t){
     if(x.off){if(B.rid)bSoon();else boardIdle()}else{renderBoard();if(Date.now()-t<60000)confetti()}return}
   if(x.k==="info"){if(t>=INFO.t&&typeof x.title==="string"){INFO={title:x.title.slice(0,30),t,fun:!!x.fun};if(!B.rid||t>=B.openT)setFun(INFO.fun);if(!B.rid)boardIdle();else if(t>=B.openT){B.title=INFO.title;bSoon()}}return}
   if(x.k==="reset"){if(B.rid&&x.r===B.rid){B={rid:null,openT:t};if(bUnsub){bUnsub();bUnsub=null}const c=document.querySelector(".confetti");if(c)c.remove();boardIdle()}return}
+  if(x.k==="shut"){if(t<B.openT)return;B={rid:null,openT:t,shut:1};DASH=null;if(bUnsub){bUnsub();bUnsub=null}const c=document.querySelector(".confetti");if(c)c.remove();boardIdle();return}
   if(x.k==="open"){if(t<B.openT)return;B=freshB(x,t);setFun(x.fun);if(bUnsub)bUnsub();bUnsub=subscribe(RES,Math.floor(t/1000)-30,onBoardRes);bSoon();return}
   if(!B.rid||x.r!==B.rid)return;
   if(x.k==="q"){const fresh=Date.now()-t<8000;B.q=x;B.qStart=fresh?Date.now():t;B.dl=B.qStart+x.s*1000;B.closed=Date.now()>=B.dl;B.rv=null;B.view="q"}
