@@ -930,7 +930,40 @@ function saveHistory(list,status){
   if(ghOn())rec.unsync=1;
   const h=histAll().filter(x=>x.id!==rec.id);h.unshift(rec);
   if(histPut(h.slice(0,200))&&status==="done"&&!ghOn())toast("📚 대회 기록을 이 PC에 저장했어요");
-  if(ghOn())ghSyncPending().then(n=>{if(n)toast("☁️ 대회 기록을 GitHub에 저장했어요");else if(histAll().some(x=>x.unsync))toast("⚠️ GitHub 저장 실패 · '지난 대회'를 열면 다시 올려요")});
+  if(ghOn())ghSyncPending().then(n=>{if(n)toast("☁️ 대회 기록을 GitHub에 저장했어요");else if(histAll().some(x=>x.unsync))toast("⚠️ GitHub 저장 실패 · '💾 기록 저장'을 다시 눌러 주세요");if(A.phase==="end")renderAdmin(true)});
+}
+/* 대회 끝 화면의 '기록 저장' 카드 */
+function saveCard(){
+  const r=histAll().find(x=>x.id===A.rid);const st=!ghOn()?"off":!r?"none":r.unsync?"wait":"ok";
+  const msg={off:"GitHub에 아직 연결하지 않았어요. 버튼을 누르면 연결하고 저장해요",none:"아직 저장하지 않았어요",wait:"⚠️ 아직 GitHub에 올라가지 않았어요",ok:`✅ GitHub(${esc(ghCfg().repo)})에 저장됐어요`}[st];
+  return `<div class="card sec" style="text-align:center"><h2>💾 대회 기록</h2><p class="note" id="aSaveMsg">${msg}</p>
+    <button class="btn ${st==="ok"?"sub":""}" id="aSaveGh">${st==="ok"?"💾 다시 저장하기":"💾 기록 저장 (GitHub)"}</button>
+    <p class="note">저장한 기록은 위쪽 <b>📚 지난 대회</b>에서 불러와 볼 수 있어요</p></div>`;
+}
+async function saveToGh(){
+  if(!ghOn()){ghConnect(()=>saveToGh());return}
+  const b=$("#aSaveGh");if(b){b.disabled=true;b.textContent="☁️ 저장하는 중…"}
+  if(!histAll().some(x=>x.id===A.rid))saveHistory(null,A.phase==="end"?"done":"partial");
+  const h=histAll();const r=h.find(x=>x.id===A.rid);
+  if(!r){toast("저장할 기록이 없어요");renderAdmin(true);return}
+  try{delete r.unsync;await ghPushRec(r);histPut(h);toast("☁️ GitHub에 기록을 저장했어요")}
+  catch(e){r.unsync=1;histPut(h);toast(e.status===401?"⚠️ 토큰이 맞지 않아요 · 지난 대회 → GitHub 저장에서 다시 넣어 주세요":e.status===404?"⚠️ 저장소를 찾을 수 없어요 (이름·토큰 권한 확인)":"⚠️ GitHub에 저장하지 못했어요. 인터넷 확인 후 다시 눌러 주세요")}
+  renderAdmin(true);
+}
+/* GitHub 연결 창 (저장소 이름 + 토큰) */
+function ghConnect(after){
+  const g=ghCfg();
+  modal(`<h2>☁️ GitHub 연결</h2><p class="note">기록을 저장할 <b>비공개</b> 저장소와 토큰(Contents 읽기·쓰기)을 넣어 주세요. 한 번만 하면 이 PC가 기억해요.</p>
+    <div><label>비공개 저장소 (사용자/저장소)</label><input id="mRepo" value="${esc(g.repo)}"></div>
+    <div><label>토큰</label><input id="mTok" type="password" autocomplete="off" placeholder="github_pat_…"></div>`,async m=>{
+    const repo=m.querySelector("#mRepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/+$/,"");
+    const tok=m.querySelector("#mTok").value.trim();
+    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast("저장소는 '사용자/저장소' 형식으로 써 주세요");return false}
+    if(!tok){m.querySelector("#mTok").focus();return false}
+    store.set(GHKEY,{repo,token:tok});
+    try{await ghCheck()}catch(e){store.del(GHKEY);toast(e.status===401?"⚠️ 토큰이 맞지 않아요":e.status===404||e.status===403?"⚠️ 저장소를 찾을 수 없어요 (이름·토큰 권한 확인)":"⚠️ GitHub에 연결하지 못했어요");return false}
+    toast("☁️ GitHub에 연결했어요");if(after)after();
+  });
 }
 /* ---- GitHub 비공개 저장소 동기화 ---- */
 const GHKEY="bell-gh";
@@ -945,6 +978,11 @@ async function ghReq(method,path,body){
   if(r.status===404&&method==="GET")return null;
   if(!r.ok){const e=new Error("gh "+r.status);e.status=r.status;throw e}
   return r.status===204?{}:r.json();
+}
+async function ghCheck(){   /* 저장소·토큰 확인 (쓰기 권한까지) */
+  const g=ghCfg();const r=await fetch(`https://api.github.com/repos/${g.repo}`,{cache:"no-store",headers:{Authorization:`Bearer ${g.token}`,Accept:"application/vnd.github+json"}});
+  if(!r.ok){const e=new Error("gh "+r.status);e.status=r.status;throw e}
+  const j=await r.json();if(j.permissions&&!j.permissions.push){const e=new Error("ro");e.status=403;throw e}return j;
 }
 async function ghGetJson(path){const r=await ghReq("GET",path);return r?{sha:r.sha,data:JSON.parse(b64d(r.content))}:null}
 async function ghPutJson(path,data,sha,msg){return ghReq("PUT",path,{message:msg,content:b64e(JSON.stringify(data)),sha:sha||undefined})}
@@ -975,8 +1013,8 @@ function histModal(view){
   let remote=null,rErr="";   /* GitHub index.json 요약 목록 */
   const busy=t=>{m.innerHTML=`<div class="card"><p class="status">${t}</p></div>`};
   const loadRemote=async()=>{if(!ghOn()){remote=null;return}
-    try{await ghSyncPending();const r=await ghGetJson("index.json");remote=r&&Array.isArray(r.data)?r.data:[];rErr=""}
-    catch(e){remote=null;rErr=e.status===401?"토큰이 맞지 않아요":e.status===404?"저장소를 찾을 수 없어요(이름·토큰 권한 확인)":"GitHub에 연결하지 못했어요"}};
+    try{await ghCheck();await ghSyncPending();const r=await ghGetJson("index.json");remote=r&&Array.isArray(r.data)?r.data:[];rErr=""}
+    catch(e){remote=null;rErr=e.status===401?"토큰이 맞지 않아요":e.status===404||e.status===403?"저장소를 찾을 수 없거나 쓰기 권한이 없어요(이름·토큰 권한 확인)":"GitHub에 연결하지 못했어요"}};
   const items=()=>{const loc=histAll();const map=new Map();
     for(const x of remote||[])map.set(x.id,{...x,cloud:1});
     for(const r of loc){const s=histSummary(r);map.set(r.id,{...(map.get(r.id)||{}),...s,local:1,cloud:map.has(r.id)&&!r.unsync?1:0,unsync:!!r.unsync})}
@@ -1281,7 +1319,8 @@ function renderRun(el){
   }else if(A.phase==="end"){
     main=`<div class="card sec" style="text-align:center"><h2>🏆 대회 끝!</h2><p class="note">큰 화면과 학생 폰에 최종 결과가 떴어요</p>
       <button class="btn" id="aClsRank2">🏫 반별 순위 발표 (큰 화면)</button><button class="btn sub" id="aIndRank">👑 개인 순위 다시 보기 (큰 화면)</button>
-      <button class="btn sub" id="aReEnd">최종 결과 다시 보내기</button></div>`;
+      <button class="btn sub" id="aReEnd">최종 결과 다시 보내기</button></div>
+      ${saveCard()}`;
   }else{
     const i=A.cur,q=A.deck[i],st=qState(i);
     const m=L.ans.get(i)||new Map();const act=activeIds(i);const nAns=[...m.keys()].filter(d=>!excluded(d)).length;
@@ -1358,7 +1397,7 @@ function renderRun(el){
   on("#aSubAll",()=>{L.subAll=!L.subAll;renderAdmin(true)});
   on("#aStart",()=>sendQ(0));on("#aSend",()=>sendQ(A.cur));on("#aClose",closeQ);on("#aReveal",revealQ);on("#aRank",showRank);on("#aRevive",revive);on("#aEnd",endContest);
   on("#aNext",()=>sendQ(A.cur+1));
-  on("#aReEnd",()=>{A.phase="run";endContest()});
+  on("#aReEnd",()=>{A.phase="run";endContest()});on("#aSaveGh",saveToGh);
   on("#aClsRank",showClsRank);on("#aClsRank2",showClsRank);on("#aIndRank",()=>ctl({k:"vw",r:A.rid,v:"end"}));
   on("#aSwap",()=>{const n=swapOne(A.deck,A.cur,A.cfg);if(!n){toast("바꿀 문제가 없어요");return}const o=A.deck[A.cur];n.s=n.t==="mc"?C.secMC:n.t==="ox"?C.secOX:C.secSA;n.x=o.x;A.deck[A.cur]=n;saveA();renderAdmin()});
   on("#aKey",()=>{keyHidden=!keyHidden;store.set("bell-keyhide",keyHidden);renderAdmin()});
