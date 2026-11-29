@@ -853,9 +853,9 @@ let A=null;            /* 저장되는 진행 상태 */
 let L={players:new Map(),ans:new Map(),srv:{q:{},cl:{},rv:{}},resConn:false,ctlConn:false,unsubRes:null,closeT:null,tick:null};
 function saveA(){store.set(AKEY,A)}
 function gate(fn){
-  if(store.get("bell-admin-ok")===ADMIN_PIN){fn();return}
+  store.del("bell-admin-ok");   /* 진행자 화면은 들어올 때마다 PIN 입력 */
   show("gate");$("#pin").focus();
-  const go=()=>{if($("#pin").value!==ADMIN_PIN){$("#pinMsg").textContent="PIN이 달라요";$("#pin").select();return}store.set("bell-admin-ok",ADMIN_PIN);fn()};
+  const go=()=>{if($("#pin").value!==ADMIN_PIN){$("#pinMsg").textContent="PIN이 달라요";$("#pin").select();return}$("#pin").value="";fn()};
   $("#pinGo").addEventListener("click",go);$("#pin").addEventListener("keydown",e=>{if(e.key==="Enter")go()});
 }
 let ptT=null;function pushTitle(t){clearTimeout(ptT);ptT=setTimeout(()=>{const fun=!!A.cfg.fun,key=t+"|"+fun;if(store.get("bell-pubtitle")===key)return;post(CTL,{k:"info",title:t,fun}).then(ok=>{if(ok)store.set("bell-pubtitle",key)})},1200)}
