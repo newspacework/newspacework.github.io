@@ -927,17 +927,77 @@ function saveHistory(list,status){
     nq:A.deck.length,done,cls:ds,
     pl:list.map(r=>[r.n,r.g,r.s,r.ok,r.a?1:0]),
     dep:deptSummary(list).map(x=>[x.g,x.avg,x.cnt]),qs};
+  if(ghOn())rec.unsync=1;
   const h=histAll().filter(x=>x.id!==rec.id);h.unshift(rec);
-  if(histPut(h.slice(0,200))&&status==="done")toast("📚 대회 기록을 저장했어요");
+  if(histPut(h.slice(0,200))&&status==="done"&&!ghOn())toast("📚 대회 기록을 이 PC에 저장했어요");
+  if(ghOn())ghSyncPending().then(n=>{if(n)toast("☁️ 대회 기록을 GitHub에 저장했어요");else if(histAll().some(x=>x.unsync))toast("⚠️ GitHub 저장 실패 · '지난 대회'를 열면 다시 올려요")});
+}
+/* ---- GitHub 비공개 저장소 동기화 ---- */
+const GHKEY="bell-gh";
+function ghCfg(){const g=store.get(GHKEY)||{};return {repo:g.repo||"newspacework/bell-data",token:g.token||""}}
+function ghOn(){return !!ghCfg().token}
+const b64e=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+async function ghReq(method,path,body){
+  const g=ghCfg();if(!g.token)throw new Error("notoken");
+  const r=await fetch(`https://api.github.com/repos/${g.repo}/contents/${path}`,{method,cache:"no-store",
+    headers:{Authorization:`Bearer ${g.token}`,Accept:"application/vnd.github+json"},body:body?JSON.stringify(body):undefined});
+  if(r.status===404&&method==="GET")return null;
+  if(!r.ok){const e=new Error("gh "+r.status);e.status=r.status;throw e}
+  return r.status===204?{}:r.json();
+}
+async function ghGetJson(path){const r=await ghReq("GET",path);return r?{sha:r.sha,data:JSON.parse(b64d(r.content))}:null}
+async function ghPutJson(path,data,sha,msg){return ghReq("PUT",path,{message:msg,content:b64e(JSON.stringify(data)),sha:sha||undefined})}
+function histSummary(r){const w=r.pl[0];return {id:r.id,title:r.title,st:r.st,status:r.status,np:r.pl.length,nq:r.nq,done:r.done,w:w?[w[0],w[2]]:null}}
+async function ghIndex(fn,msg){   /* index.json 읽고 고쳐서 저장 (충돌 시 재시도) */
+  for(let t=0;t<3;t++){const cur=await ghGetJson("index.json");const list=cur&&Array.isArray(cur.data)?cur.data:[];
+    const next=fn(list);try{await ghPutJson("index.json",next,cur&&cur.sha,msg);return next}catch(e){if(e.status!==409&&e.status!==422||t===2)throw e}}
+}
+async function ghPushRec(rec){
+  const f=`history/${rec.id}.json`;const old=await ghGetJson(f);
+  await ghPutJson(f,rec,old&&old.sha,`기록 저장: ${rec.title} ${fmtDT(rec.st)}`);
+  await ghIndex(l=>[histSummary(rec),...l.filter(x=>x.id!==rec.id)],`목록 갱신: ${rec.title}`);
+}
+async function ghDelete(ids){
+  for(const id of ids){const f=`history/${id}.json`;const old=await ghReq("GET",f);if(old)await ghReq("DELETE",f,{message:`기록 삭제: ${id}`,sha:old.sha})}
+  await ghIndex(l=>l.filter(x=>!ids.includes(x.id)),`목록에서 삭제 ${ids.length}건`);
+}
+async function ghSyncPending(){   /* 올리지 못한 기록 다시 올리기 */
+  if(!ghOn())return 0;let n=0;const h=histAll();
+  for(const r of h.filter(x=>x.unsync)){try{delete r.unsync;await ghPushRec(r);n++}catch(e){r.unsync=1}}
+  histPut(h);return n;
 }
 function fmtDT(t){const d=new Date(t),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
 function histModal(view){
   document.querySelectorAll(".modal.hist").forEach(x=>x.remove());
   const m=document.createElement("div");m.className="modal hist";document.body.appendChild(m);
   m.addEventListener("click",e=>{if(e.target===m)m.remove()});
-  const draw=v=>{
-    const h=histAll();
-    if(v){const r=h.find(x=>x.id===v);if(!r){draw();return}
+  let remote=null,rErr="";   /* GitHub index.json 요약 목록 */
+  const busy=t=>{m.innerHTML=`<div class="card"><p class="status">${t}</p></div>`};
+  const loadRemote=async()=>{if(!ghOn()){remote=null;return}
+    try{await ghSyncPending();const r=await ghGetJson("index.json");remote=r&&Array.isArray(r.data)?r.data:[];rErr=""}
+    catch(e){remote=null;rErr=e.status===401?"토큰이 맞지 않아요":e.status===404?"저장소를 찾을 수 없어요(이름·토큰 권한 확인)":"GitHub에 연결하지 못했어요"}};
+  const items=()=>{const loc=histAll();const map=new Map();
+    for(const x of remote||[])map.set(x.id,{...x,cloud:1});
+    for(const r of loc){const s=histSummary(r);map.set(r.id,{...(map.get(r.id)||{}),...s,local:1,cloud:map.has(r.id)&&!r.unsync?1:0,unsync:!!r.unsync})}
+    return [...map.values()].sort((a,b)=>b.st-a.st)};
+  const getRec=async id=>{const r=histAll().find(x=>x.id===id);if(r)return r;if(!ghOn())return null;
+    const g=await ghGetJson(`history/${id}.json`);return g&&g.data};
+  const delIds=async(ids,label)=>{
+    if(!confirm(`${label}을(를) 삭제할까요?\n${ghOn()?"이 PC와 GitHub 저장소에서 모두 지워져요. ":""}삭제하면 되돌릴 수 없어요.`))return false;
+    busy("🗑 삭제하는 중…");
+    if(ghOn()&&remote!==null){try{await ghDelete(ids.filter(id=>remote.some(x=>x.id===id)))}catch(e){toast("⚠️ GitHub에서 지우지 못했어요. 잠시 후 다시 해 주세요");return true}}
+    histPut(histAll().filter(x=>!ids.includes(x.id)));
+    if(remote)remote=remote.filter(x=>!ids.includes(x.id));toast("완전히 삭제했어요");return true};
+  const ghBox=()=>{const g=ghCfg();
+    return `<details class="card sec" style="padding:12px;margin:0" ${ghOn()&&!rErr?"":"open"}><summary style="font-weight:900;cursor:pointer">☁️ GitHub 저장 ${ghOn()?(rErr?`<span style="color:#c0392b">· ${rErr}</span>`:`<span style="color:var(--ok)">· 연결됨 (${esc(g.repo)})</span>`):"<span class='note'>· 연결 안 됨 (이 PC에만 저장)</span>"}</summary>
+      <div><label>비공개 저장소 (사용자/저장소)</label><input id="ghRepo" value="${esc(g.repo)}" style="margin:0"></div>
+      <div><label>토큰 (Contents 읽기·쓰기 권한)</label><input id="ghTok" type="password" autocomplete="off" placeholder="${g.token?"저장됨 · 바꾸려면 새로 입력":"github_pat_…"}" style="margin:0"></div>
+      <div class="big2"><button class="btn" id="ghSave" style="font-size:17px">연결 저장</button>${g.token?'<button class="btn sub" id="ghOff" style="font-size:17px">연결 끊기</button>':"<span></span>"}</div>
+      <p class="note">토큰은 이 PC 브라우저에만 저장돼요. 공용 PC라면 끝나고 '연결 끊기'를 눌러 주세요.</p></details>`};
+  const draw=async v=>{
+    if(v){busy("불러오는 중…");let r=null;try{r=await getRec(v)}catch(e){}
+      if(!r){toast("기록을 불러오지 못했어요");draw();return}
       const cl=g=>esc(r.cls[g]||"?");
       const rows=r.pl.map((p,k)=>`<tr class="${r.elim&&!p[4]?"dead":""}"><td>${k+1}</td><td>${esc(p[0])}</td><td>${cl(p[1])}</td><td class="r">${p[2]}<small class="note" style="display:block">${p[3]}개</small></td></tr>`).join("");
       const deps=r.dep.map((d,k)=>`<tr><td>${["🥇","🥈","🥉"][k]||k+1}</td><td>${cl(d[0])}</td><td class="r">${d[1]}점</td><td class="r">${d[2]}명</td></tr>`).join("");
@@ -952,32 +1012,42 @@ function histModal(view){
         <h3>📝 문제별 정답률</h3><div><table class="ptable"><tbody>${qrows}</tbody></table></div>
         <button class="btn sub" data-h="close">닫기</button></div>`;
     }else{
-      const groups=new Map();for(const r of h){if(!groups.has(r.title))groups.set(r.title,[]);groups.get(r.title).push(r)}
+      const all=items();const groups=new Map();for(const r of all){if(!groups.has(r.title))groups.set(r.title,[]);groups.get(r.title).push(r)}
+      const tag=r=>r.unsync?" <small style='color:#c0392b'>☁️ 올리기 대기</small>":ghOn()&&!r.cloud?" <small class='note'>(이 PC만)</small>":"";
       const body=[...groups].map(([t,rs],gi)=>`<div class="card sec" style="padding:12px;margin:0">
           <div class="row" style="justify-content:space-between"><h3 style="flex:none">🏆 ${esc(t)} <small class="note">${rs.length}회</small></h3><button class="mini" data-hdelg="${gi}" style="background:#ffe4e6">🗑 전부</button></div>
-          ${rs.map(r=>{const w=r.pl[0];return `<div class="hrow">
-            <button class="hopen" data-h="${esc(r.id)}">${fmtDT(r.st)}${r.status!=="done"?" <b style='color:#c0392b'>(중간 종료)</b>":""}<small class="note" style="display:block">참가 ${r.pl.length}명 · ${r.done}/${r.nq}문제${w?` · 👑 ${esc(w[0])} ${w[2]}점`:""}</small></button>
-            <button class="mini" data-hdel="${esc(r.id)}" title="삭제">🗑</button></div>`}).join("")}</div>`).join("");
+          ${rs.map(r=>`<div class="hrow">
+            <button class="hopen" data-h="${esc(r.id)}">${fmtDT(r.st)}${r.status!=="done"?" <b style='color:#c0392b'>(중간 종료)</b>":""}${tag(r)}<small class="note" style="display:block">참가 ${r.np}명 · ${r.done}/${r.nq}문제${r.w?` · 👑 ${esc(r.w[0])} ${r.w[1]}점`:""}</small></button>
+            <button class="mini" data-hdel="${esc(r.id)}" title="삭제">🗑</button></div>`).join("")}</div>`).join("");
       m.innerHTML=`<div class="card" style="width:min(560px,100%)"><h2>📚 지난 대회 기록</h2>
-        <p class="note">대회가 끝나면(🏆 최종 결과 발표) 자동 저장돼요. 문제를 진행하다 리셋하면 '중간 종료'로 저장돼요. 기록은 <b>이 진행자 폰(브라우저)에만</b> 있어요.</p>
+        <p class="note">🏆 최종 결과 발표 때 자동 저장, 진행 중 리셋하면 '중간 종료'로 저장돼요.${ghOn()?" GitHub 비공개 저장소에도 함께 저장돼요.":""}</p>
+        ${ghBox()}
         <input id="hQ" placeholder="🔍 대회 이름으로 찾기" style="margin:0">
         <div id="hList" style="display:flex;flex-direction:column;gap:10px">${body||'<p class="status">아직 저장된 기록이 없어요</p>'}</div>
-        ${h.length?'<button class="btn red" data-h="wipe">🗑 모든 기록 완전 삭제</button>':""}
+        ${all.length?'<button class="btn red" data-h="wipe">🗑 모든 기록 완전 삭제</button>':""}
         <button class="btn sub" data-h="close">닫기</button></div>`;
       const q=m.querySelector("#hQ");q.addEventListener("input",()=>{const v=q.value.trim();m.querySelectorAll("#hList>.card").forEach(c=>{c.style.display=!v||c.querySelector("h3").textContent.includes(v)?"":"none"})});
-      m.querySelectorAll("[data-hdelg]").forEach(b=>b.addEventListener("click",()=>{const [t,rs]=[...groups][+b.dataset.hdelg];
-        if(!confirm(`「${t}」 기록 ${rs.length}개를 모두 삭제할까요?\n삭제하면 되돌릴 수 없어요.`))return;
-        histPut(histAll().filter(x=>x.title!==t));toast("삭제했어요");draw()}));
+      m.querySelectorAll("[data-hdelg]").forEach(b=>b.addEventListener("click",async()=>{const [t,rs]=[...groups][+b.dataset.hdelg];
+        if(await delIds(rs.map(r=>r.id),`「${t}」 기록 ${rs.length}개`))draw()}));
+      m.querySelector("#ghSave").addEventListener("click",async()=>{const repo=m.querySelector("#ghRepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/+$/,"");
+        const tok=m.querySelector("#ghTok").value.trim()||ghCfg().token;
+        if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast("저장소는 '사용자/저장소' 형식으로 써 주세요");return}
+        if(!tok){toast("토큰을 넣어 주세요");return}
+        store.set(GHKEY,{repo,token:tok});busy("☁️ 연결 확인 중…");
+        histPut(histAll().map(r=>({...r,unsync:1})));
+        await loadRemote();
+        if(rErr)toast("⚠️ "+rErr);else toast("☁️ GitHub에 연결했어요");draw()});
+      const off=m.querySelector("#ghOff");if(off)off.addEventListener("click",()=>{if(!confirm("GitHub 연결을 끊을까요? (저장소의 기록은 그대로 남아요)"))return;
+        store.del(GHKEY);remote=null;rErr="";histPut(histAll().map(r=>{delete r.unsync;return r}));draw()});
     }
-    m.querySelectorAll("[data-h]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.h;
+    m.querySelectorAll("[data-h]").forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.h;
       if(k==="close")m.remove();else if(k==="back")draw();
-      else if(k==="wipe"){if(!confirm("저장된 모든 대회 기록을 완전히 삭제할까요?\n삭제하면 되돌릴 수 없어요."))return;store.del(HKEY);toast("모든 기록을 삭제했어요");draw()}
+      else if(k==="wipe"){const ids=items().map(x=>x.id);if(await delIds(ids,`저장된 모든 기록 ${ids.length}개`))draw()}
       else draw(k)}));
-    m.querySelectorAll("[data-hdel]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.hdel;const r=histAll().find(x=>x.id===id);if(!r)return;
-      if(!confirm(`「${r.title}」 ${fmtDT(r.st)} 기록을 삭제할까요?\n삭제하면 되돌릴 수 없어요.`))return;
-      histPut(histAll().filter(x=>x.id!==id));toast("삭제했어요");draw()}));
+    m.querySelectorAll("[data-hdel]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.hdel;const r=items().find(x=>x.id===id);if(!r)return;
+      if(await delIds([id],`「${r.title}」 ${fmtDT(r.st)} 기록`))draw()}));
   };
-  draw(view);
+  if(ghOn()){busy("☁️ GitHub에서 기록을 불러오는 중…");loadRemote().then(()=>draw(view))}else draw(view);
 }
 function adminTick(){
   if(!A||A.phase!=="run")return;const i=A.cur;if(qState(i)!=="live")return;
