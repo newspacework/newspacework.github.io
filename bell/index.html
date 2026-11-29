@@ -857,9 +857,15 @@ let A=null;            /* 저장되는 진행 상태 */
 let L={players:new Map(),ans:new Map(),srv:{q:{},cl:{},rv:{}},resConn:false,ctlConn:false,unsubRes:null,closeT:null,tick:null};
 function saveA(){store.set(AKEY,A)}
 function gate(fn){
-  store.del("bell-admin-ok");   /* 진행자 화면은 들어올 때마다 PIN 입력 */
+  /* 진행자 화면은 들어올 때마다 PIN 입력 — 단, 같은 탭에서 새로고침(F5)만 했을 때는 그대로 */
+  store.del("bell-admin-ok");
+  const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+  const hop=ss.get("bell-hop");ss.del("bell-hop");
+  let reload=false;try{const nv=performance.getEntriesByType("navigation")[0];reload=nv?nv.type==="reload":performance.navigation.type===1}catch(e){}
+  if(reload&&!hop&&ss.get("bell-pin")===ADMIN_PIN){fn();return}
+  ss.del("bell-pin");
   show("gate");$("#pin").focus();
-  const go=()=>{if($("#pin").value!==ADMIN_PIN){$("#pinMsg").textContent="PIN이 달라요";$("#pin").select();return}$("#pin").value="";fn()};
+  const go=()=>{if($("#pin").value!==ADMIN_PIN){$("#pinMsg").textContent="PIN이 달라요";$("#pin").select();return}$("#pin").value="";ss.set("bell-pin",ADMIN_PIN);fn()};
   $("#pinGo").addEventListener("click",go);$("#pin").addEventListener("keydown",e=>{if(e.key==="Enter")go()});
 }
 let ptT=null;function pushTitle(t){clearTimeout(ptT);ptT=setTimeout(()=>{const fun=!!A.cfg.fun,key=t+"|"+fun;if(store.get("bell-pubtitle")===key)return;post(CTL,{k:"info",title:t,fun}).then(ok=>{if(ok)store.set("bell-pubtitle",key)})},1200)}
@@ -1482,7 +1488,7 @@ function renderSetup(el){
   el.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{const t=+b.dataset.t;$("#cTotal").value=t;
     $("#cOxN").value=Math.round(t*.2);$("#cSaN").value=Math.round(t*.15);$("#cNsN").value=Math.max(1,Math.round(t*.1));$("#cGkN").value=Math.max(1,Math.round(t*.1));el.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x===b));upd()}));
   $("#cTotal").addEventListener("input",()=>el.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",+x.dataset.t===+$("#cTotal").value)));
-  $("#aOut").addEventListener("click",()=>{store.del("bell-admin-ok");location.hash="";});
+  $("#aOut").addEventListener("click",()=>{try{sessionStorage.removeItem("bell-pin")}catch(e){}store.del("bell-admin-ok");location.hash="";});
   $("#aHist").addEventListener("click",()=>histModal());
   $("#aShutS").addEventListener("click",shutAll);
   $("#aCfgReset").addEventListener("click",async()=>{
@@ -1661,7 +1667,7 @@ function renderRun(el){
   on("#aSwap",()=>{const n=swapOne(A.deck,A.cur,A.cfg);if(!n){toast("바꿀 문제가 없어요");return}const o=A.deck[A.cur];n.s=n.t==="mc"?C.secMC:n.t==="ox"?C.secOX:C.secSA;n.x=o.x;A.deck[A.cur]=n;saveA();renderAdmin()});
   on("#aKey",()=>{keyHidden=!keyHidden;store.set("bell-keyhide",keyHidden);renderAdmin()});
   on("#aCopy",()=>{try{navigator.clipboard.writeText(joinUrl());toast("학생 접속 주소를 복사했어요")}catch(e){toast(joinUrl())}});
-  on("#aOut",()=>{store.del("bell-admin-ok");location.hash=""});
+  on("#aOut",()=>{try{sessionStorage.removeItem("bell-pin")}catch(e){}store.del("bell-admin-ok");location.hash=""});
   on("#aNew",resetMenu);on("#aHist",()=>histModal());
   el.querySelectorAll("[data-cf]").forEach(b=>b.addEventListener("click",()=>{const g=+b.dataset.cf;L.filt=L.filt===g?null:g;renderAdmin(true)}));
   on("#aFiltOff",e=>{e.preventDefault();L.filt=null;renderAdmin(true)});
@@ -1902,7 +1908,7 @@ function confetti(){
 
 /* ======================= 시작 ======================= */
 const hash=location.hash.slice(1);
-window.addEventListener("hashchange",()=>location.reload());
+window.addEventListener("hashchange",()=>{try{sessionStorage.setItem("bell-hop","1")}catch(e){}location.reload()});
 if(hash==="admin")gate(initAdmin);
 else if(hash==="board")initBoard();
 else initPlayer();
