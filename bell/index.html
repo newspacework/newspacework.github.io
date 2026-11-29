@@ -1014,7 +1014,7 @@ function tokTools(root,inp,eye,cp){const i=root.querySelector(inp),e=root.queryS
 }
 /* ---- GitHub 비공개 저장소 동기화 ---- */
 const GHKEY="bell-gh";
-function ghCfg(){const g=store.get(GHKEY)||{};return {repo:g.repo||"newspacework/bell-data",token:g.token||""}}
+function ghCfg(){const g=store.get(GHKEY)||{};return {repo:g.repo||"heedonkang-lab/bell-data",token:g.token||""}}
 function ghOn(){return !!ghCfg().token}
 const b64e=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o)};
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
@@ -1030,6 +1030,7 @@ async function ghCheck(){   /* 저장소·토큰 확인 (쓰기 권한까지) */
   const g=ghCfg();const r=await fetch(`https://api.github.com/repos/${g.repo}`,{cache:"no-store",headers:{Authorization:`Bearer ${g.token}`,Accept:"application/vnd.github+json"}});
   if(!r.ok){const e=new Error("gh "+r.status);e.status=r.status;e.stage="repo";throw e}
   const j=await r.json();
+  if(j.full_name&&j.full_name.toLowerCase()!==g.repo.toLowerCase())store.set(GHKEY,{...(store.get(GHKEY)||{}),repo:j.full_name});   /* 옮겨진 저장소면 진짜 주소로 고침 */
   await ghReq("GET","index.json");   /* Contents 권한 확인 (없으면 403) */
   return j;
 }
