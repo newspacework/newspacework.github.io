@@ -922,15 +922,15 @@ async function showRank(){
   toast("큰 화면에 순위를 띄웠어요");
 }
 async function revive(){
-  if(!confirm("탈락한 사람을 모두 부활시킬까요?"))return;
+  if(!await ask("탈락한 사람을 모두 부활시킬까요?","🔔 패자부활"))return;
   const i=A.cur;A.revives=[...new Set([...(A.revives||[]),i])];saveA();
   await ctl({k:"rev",r:A.rid,i});toast("🔔 패자부활! 모두 다시 도전해요");renderAdmin();
 }
 async function endContest(){
-  if(!confirm("최종 결과를 발표할까요?"))return;
+  if(!await ask("최종 결과를 발표할까요?<br><small class='note'>게임이 끝나고 학생 폰·큰 화면이 결과 화면으로 바뀌어요</small>","🏆 발표하기"))return;
   const list=computeStandings().list;A.phase="end";saveA();
   const dep=slimDep(deptSummary(list),1200);
-  saveHistory(list,"done");setTimeout(()=>window.scrollTo({top:0,behavior:"smooth"}),50);
+  try{saveHistory(list,"done")}catch(e){console.error(e)}setTimeout(()=>window.scrollTo({top:0,behavior:"smooth"}),50);
   await ctl({k:"end",r:A.rid,top:list.slice(0,10).map(r=>[r.n,r.g,r.s,r.a?1:0]),dep,sc:scString(list,2000),elim:!!A.cfg.elim});
   renderAdmin();
 }
@@ -1081,7 +1081,7 @@ function histModal(view){
   const getRec=async id=>{const r=histAll().find(x=>x.id===id);if(r)return r;if(!ghOn())return null;
     const g=await ghGetJson(`history/${id}.json`);return g&&g.data};
   const delIds=async(ids,label)=>{
-    if(!confirm(`${label}을(를) 삭제할까요?\n${ghOn()?"이 PC와 GitHub 저장소에서 모두 지워져요. ":""}삭제하면 되돌릴 수 없어요.`))return false;
+    if(!await ask(`${esc(label)}을(를) 삭제할까요?<br>${ghOn()?"이 PC와 GitHub 저장소에서 모두 지워져요. ":""}삭제하면 되돌릴 수 없어요.`,"🗑 삭제",true))return false;
     busy("🗑 삭제하는 중…");
     if(ghOn()&&remote!==null){try{await ghDelete(ids.filter(id=>remote.some(x=>x.id===id)))}catch(e){toast("⚠️ GitHub에서 지우지 못했어요. 잠시 후 다시 해 주세요");return true}}
     histPut(histAll().filter(x=>!ids.includes(x.id)));
@@ -1135,7 +1135,7 @@ function histModal(view){
         await loadRemote();
         if(rErr)toast("⚠️ "+rErr);else toast("☁️ GitHub에 연결했어요");draw()});
       tokTools(m,"#ghTok","#ghEye","#ghCopy");
-      const off=m.querySelector("#ghOff");if(off)off.addEventListener("click",()=>{if(!confirm("GitHub 연결을 끊을까요? (저장소의 기록은 그대로 남아요)"))return;
+      const off=m.querySelector("#ghOff");if(off)off.addEventListener("click",async()=>{if(!await ask("GitHub 연결을 끊을까요?<br><small class='note'>저장소의 기록은 그대로 남아요</small>","연결 끊기"))return;
         store.del(GHKEY);remote=null;rErr="";histPut(histAll().map(r=>{delete r.unsync;return r}));draw()});
     }
     m.querySelectorAll("[data-h]").forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.h;
@@ -1492,6 +1492,15 @@ function resetMenu(){
     await sleep(600);await openContest();toast(k==="new"?"문제를 새로 뽑아 다시 시작해요":"처음부터 다시 시작해요");
   }));
 }
+/* 확인 창 (브라우저 confirm 대신 — 팝업 차단돼도 동작) */
+function ask(html,okLabel="확인",danger=false){return new Promise(res=>{
+  const m=document.createElement("div");m.className="modal";m.style.zIndex=60;
+  m.innerHTML=`<div class="card" style="text-align:center"><p style="font:900 19px 'Noto Sans KR';line-height:1.5">${html}</p><div class="big2"><button class="btn ${danger?"red":""}" data-a="1" style="font-size:19px">${okLabel}</button><button class="btn sub" data-a="0">취소</button></div></div>`;
+  document.body.appendChild(m);const done=v=>{m.remove();res(v)};
+  m.addEventListener("click",e=>{if(e.target===m)done(false)});
+  m.querySelectorAll("[data-a]").forEach(b=>b.addEventListener("click",()=>done(b.dataset.a==="1")));
+  setTimeout(()=>m.querySelector("[data-a='1']").focus(),30);
+})}
 function modal(html,onSave){
   const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card">${html}<div class="big2"><button class="btn" id="mOk" style="font-size:20px">저장</button><button class="btn sub" id="mNo">취소</button></div></div>`;
   document.body.appendChild(m);const close=()=>m.remove();
