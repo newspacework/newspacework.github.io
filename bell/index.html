@@ -658,7 +658,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026112915";
+const BUILD="2026112916";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -667,8 +667,7 @@ function onCtl(x,t){
   if(x.k==="info"){if(t>=INFO.t&&typeof x.title==="string"){INFO={title:x.title.slice(0,30),t,fun:!!x.fun};store.set("bell-title",INFO.title);if(!P.rid||t>=P.openT)setFun(INFO.fun);if(P.rid&&t>=P.openT)P.title=INFO.title;if(!joined())showTitle(P.rid?P.title:INFO.title)}return}
   if(x.k==="shut"){if(t<P.openT||t<SHUT)return;SHUT=t;P={rid:null,openT:t};store.del(JOINED_KEY);renderSoon();return}
   if(x.k==="open"){if(t<P.openT)return;if(t>SHUT)SHUT=0;P=freshP(x,t);setFun(x.fun);if(P.cm){store.set("bell-cm",P.cm);store.del("bell-cmoff")}else{store.del("bell-cm");store.set("bell-cmoff",1)}jsel={};
-    if(store.get(JOINED_KEY)!==P.rid&&store.get(ME_KEY)&&document.visibilityState!=="hidden"&&Date.now()-t<6*3600e3){
-      const me=store.get(ME_KEY);if(P.depts.includes(me.g))sendJoin()}
+    /* 새 대회는 자동 입장하지 않음 — 학생이 직접 반·이름 확인 후 '입장하기' (이름은 미리 채워 둠) */
     renderSoon();return}
   if(x.k==="reset"){if(P.rid&&x.r===P.rid){P={rid:null,openT:t};store.del(JOINED_KEY);if(Date.now()-t<15000)toast("🔄 진행자가 게임을 리셋했어요");renderSoon()}return}
   if(!P.rid||x.r!==P.rid)return;
@@ -1610,8 +1609,8 @@ function renderRun(el){
 function resetMenu(){
   const m=document.createElement("div");m.className="modal";
   m.innerHTML=`<div class="card"><h2>🔄 게임 리셋</h2><p class="note">점수와 답은 모두 지워져요. 학생 폰과 큰 화면도 함께 초기화돼요.</p>
-    <button class="btn" data-rs="same" style="font-size:19px">🔁 같은 문제로 처음부터<small style="display:block;font:700 13px 'Noto Sans KR'">입장한 학생은 자동으로 다시 들어와요</small></button>
-    <button class="btn sub" data-rs="new">🎲 문제 새로 뽑아 처음부터<small style="display:block;font:700 13px 'Noto Sans KR';color:var(--mut)">같은 설정으로 문제만 다시 뽑아요 · 학생 자동 재입장</small></button>
+    <button class="btn" data-rs="same" style="font-size:19px">🔁 같은 문제로 처음부터<small style="display:block;font:700 13px 'Noto Sans KR'">학생은 입장 화면에서 다시 입장해요</small></button>
+    <button class="btn sub" data-rs="new">🎲 문제 새로 뽑아 처음부터<small style="display:block;font:700 13px 'Noto Sans KR';color:var(--mut)">같은 설정으로 문제만 다시 뽑아요 · 학생은 다시 입장</small></button>
     <button class="btn red" data-rs="all" style="font-size:19px">🗑 완전 리셋 (설정 화면으로)<small style="display:block;font:700 13px 'Noto Sans KR'">학생은 입장 화면으로 돌아가요</small></button>
     <button class="btn dark" data-rs="shut" style="font-size:19px">🔒 골든벨 완전 종료<small style="display:block;font:700 13px 'Noto Sans KR'">학생 폰·큰 화면에 '오픈 전' 안내만 나와요</small></button>
     <button class="btn sub" data-rs="no">취소</button></div>`;
