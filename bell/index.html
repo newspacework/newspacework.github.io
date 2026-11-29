@@ -708,7 +708,7 @@ function renderPlayer(){
   if(P.phase==="q"||P.phase==="cl"){
     const msg=dead?`<div class="out"><b>탈락 😢</b>이번엔 응원해 주세요! 패자부활이 있을지도…</div>`:
       my?`<div class="ansbox"><small>내가 낸 답</small>${q.t==="mc"?esc(myTxt):myTxt}</div>`:`<div class="ansbox"><small>시간 초과</small>답을 내지 못했어요</div>`;
-    el.innerHTML=`${head}${qhd}<p class="qtext" style="font-size:19px">${qTextHtml(q)}</p>${msg}<p class="status">${P.phase==="q"&&!dead?(funOn()?"✅ 제출 완료! 두근두근 💓 친구들 기다리는 중…":"✅ 제출 완료! 결과를 기다려 주세요"):(funOn()?"⏰ 마감! 정답 공개까지 숨 참기 😤":"⏰ 마감! 정답 공개를 기다려 주세요")}</p>`;
+    el.innerHTML=`${head}${qhd}<p class="qtext" style="font-size:19px">${qTextHtml(q)}</p>${msg}<p class="status">${dead?(P.phase==="q"?"👀 문제를 보면서 마음속으로 같이 풀어 봐요":"⏰ 마감! 정답 공개를 기다려 주세요"):P.phase==="q"?(funOn()?"✅ 제출 완료! 두근두근 💓 친구들 기다리는 중…":"✅ 제출 완료! 결과를 기다려 주세요"):(funOn()?"⏰ 마감! 정답 공개까지 숨 참기 😤":"⏰ 마감! 정답 공개를 기다려 주세요")}</p>`;
     return;
   }
   if(P.phase==="rv"){
