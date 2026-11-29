@@ -1819,7 +1819,7 @@ function renderDash(el){
     while(r.scrollHeight>r.clientHeight+2&&f>1.7){f-=.1;r.style.setProperty("--f",f.toFixed(2)+"vh")}
     while(r.scrollHeight>r.clientHeight+2&&r.children.length>1)r.lastElementChild.remove()});
 }
-function bFoot(){return `<div class="bfoot"><span>${esc(B.title||"")}</span><span><span id="bConn">● 연결됨</span> · <a href="./" target="_blank" rel="noopener">학생 화면</a> · <a href="#admin" target="_blank" rel="noopener">🛠 진행자 화면</a></span></div>`}
+function bFoot(){return `<div class="bfoot"><span>${esc(B.title||"")}</span><span><span id="bConn">● 연결됨</span> · <a href="#admin" target="_blank" rel="noopener">🛠 진행자 화면</a></span></div>`}
 function boardWait(i){const got=B.ans.get(i)||new Set();const left=[...B.joins.entries()].filter(([d])=>!got.has(d)).map(([,j])=>j.n);
   if(!B.joins.size)return "";if(!left.length)return "🎉 모두 제출했어요!";
   return `⏳ 아직 안 낸 사람 ${left.length}명${left.length<=15?": "+left.map(esc).join(", "):""}`}
