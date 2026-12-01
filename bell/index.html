@@ -723,7 +723,11 @@ function renderPlayer(){
       <h1 id="pShutT" style="margin:10px 0 6px;white-space:nowrap;font-size:44px">${esc(INFO.title||DEFAULT_TITLE)}</h1></div>
       <div class="card" style="text-align:center"><h2 style="margin:0 0 6px">🔒 지금은 오픈 전이에요</h2>
         <p class="note" style="margin:0;font-size:16px;line-height:1.6">대회가 열리면 이 화면이<br>자동으로 입장 화면으로 바뀌어요.</p></div>
+      <div class="card" style="text-align:center;padding:14px"><p style="font-weight:900;margin:0 0 8px">📷 QR을 찍으면 이 화면으로 들어와요</p>
+        <div id="pShutQR" style="display:inline-block;background:#fff;padding:8px;border-radius:10px"></div>
+        <p class="note" style="margin:6px 0 0;font-weight:900">${esc(prettyUrl())}</p></div>
       <p style="text-align:center;margin-top:18px"><a href="#admin" style="color:var(--mut);font:700 14px 'Noto Sans KR'">🛠 진행자 화면</a></p>`;
+    {const q=$("#pShutQR");if(q)qrInto(q,joinUrl(),Math.min(200,Math.round(innerWidth*.45)))}
     {const h=$("#pShutT");if(h){let f=44;while(h.scrollWidth>h.clientWidth+1&&f>14){f--;h.style.fontSize=f+"px"}}}   /* 제목 한 줄 */
     return;
   }
@@ -1756,7 +1760,9 @@ function initBoard(){
   subscribe(CTL,"all",onBoardCtl,ok=>{const c=$("#bConn");if(c)c.textContent=ok?"● 연결됨":"○ 연결 중…"});
   setInterval(boardTick,200);
 }
-const boardIdle=()=>{$("#board").innerHTML=`<div class="bwrap" style="justify-content:center;align-items:center;gap:3vh;height:100vh"><p style="font-size:14vh;margin:0" class="bell">🔔</p><p class="btitle glow" style="text-align:center;font-size:10vh;line-height:1.15">${titleHtml(INFO.title)}</p><p class="hype" id="bHype">${HYPE[0]}</p><p class="bex" style="font-size:${B.shut?"4vh":"2.6vh"};opacity:.85">🔒 지금은 오픈 전이에요${B.shut?"":"<br><span style='font-size:2.4vh'>진행자가 대회를 열면 여기에 입장 QR이 떠요</span>"}</p></div><div style="position:fixed;right:2vw;bottom:2vh;z-index:2;display:flex;gap:10px"><a href="#admin" style="color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:8px 14px;font:800 15px 'Noto Sans KR';text-decoration:none">🛠 진행자 화면</a><a href="./" target="_blank" rel="noopener" style="color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:8px 14px;font:800 15px 'Noto Sans KR';text-decoration:none">📱 학생 화면</a></div>`};
+const boardIdle=()=>{$("#board").innerHTML=`<div class="bwrap" style="justify-content:center;align-items:center;gap:3vh;height:100vh"><p style="font-size:14vh;margin:0" class="bell">🔔</p><p class="btitle glow" style="text-align:center;font-size:10vh;line-height:1.15">${titleHtml(INFO.title)}</p><p class="hype" id="bHype">${HYPE[0]}</p><p class="bex" style="font-size:3.6vh;opacity:.9;margin:0">🔒 지금은 오픈 전이에요</p>
+  <div style="display:flex;align-items:center;gap:3vw;background:rgba(255,255,255,.08);border-radius:2vh;padding:2vh 3vw"><div id="bIdleQR" style="background:#fff;padding:1.2vh;border-radius:1.4vh;line-height:0"></div>
+    <div style="text-align:left"><p class="bex" style="font-size:3.2vh;margin:0 0 1vh">📷 QR을 찍어 미리 들어와 있으세요</p><p class="bex" style="font-size:2.4vh;opacity:.8;margin:0">대회가 열리면 폰이 자동으로 입장 화면으로 바뀌어요</p><p style="font:900 3vh 'Noto Sans KR';color:var(--gold);margin:1.4vh 0 0">${esc(prettyUrl())}</p></div></div></div><div style="position:fixed;right:2vw;bottom:2vh;z-index:2;display:flex;gap:10px"><a href="#admin" style="color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:8px 14px;font:800 15px 'Noto Sans KR';text-decoration:none">🛠 진행자 화면</a><a href="./" target="_blank" rel="noopener" style="color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:8px 14px;font:800 15px 'Noto Sans KR';text-decoration:none">📱 학생 화면</a></div>`;{const q=$("#bIdleQR");if(q)qrInto(q,joinUrl(),Math.round(innerHeight*.26))}};
 function boardFx(){if(document.querySelector(".floaty"))return;const f=document.createElement("div");f.className="floaty";const em=["🔔","📖","✨","❓","💡","⭐","🎉","🙏","👑","🔥"];
   for(let k=0;k<18;k++){const e=document.createElement("span");e.textContent=em[k%em.length];e.style.left=(Math.random()*96)+"vw";e.style.animationDuration=(14+Math.random()*16)+"s";e.style.animationDelay=(-Math.random()*25)+"s";e.style.fontSize=(3+Math.random()*4)+"vh";f.appendChild(e)}
   document.body.appendChild(f);let h=0;setInterval(()=>{const el=$("#bHype");if(!el)return;h++;el.style.opacity=0;setTimeout(()=>{el.textContent=HYPE[h%HYPE.length];el.style.opacity=1},400)},3500)}
