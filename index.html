@@ -4,15 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<script>/* PIN 잠금: 맞는 PIN을 넣기 전엔 아무것도 안 보임 */
-(function(){try{if(localStorage.getItem("hub-pin-ok")!=="1")document.documentElement.classList.add("locked")}catch(e){document.documentElement.classList.add("locked")}})();</script>
-<style>html.locked body>*:not(#pinGate){display:none!important}#pinGate{display:none}html.locked #pinGate{display:flex}
-#pinGate{position:fixed;inset:0;z-index:9999;background:#fff6dc;align-items:center;justify-content:center;font-family:"Noto Sans KR",sans-serif;padding:20px}
-#pinGate .box{background:#fff;border:4px solid #1d1d3f;border-radius:22px;box-shadow:6px 6px 0 #1d1d3f;padding:28px 24px;width:min(360px,100%);text-align:center}
-#pinGate h1{font:400 30px "Black Han Sans",sans-serif;margin:6px 0 4px;color:#1d1d3f}#pinGate p{margin:0 0 16px;color:#666;font-weight:700}
-#pinGate input{width:100%;box-sizing:border-box;font:900 28px "Noto Sans KR";letter-spacing:10px;text-align:center;padding:12px;border:3px solid #1d1d3f;border-radius:14px;margin-bottom:12px}
-#pinGate button{width:100%;font:400 22px "Black Han Sans",sans-serif;padding:12px;border:3px solid #1d1d3f;border-radius:14px;background:#ffc21f;box-shadow:4px 4px 0 #1d1d3f;cursor:pointer}
-#pinGate .err{color:#c0392b;font-weight:900;min-height:22px;margin-top:10px}</style>
 
 <title>폰 들고 모여라! 스피드 게임 올림픽</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -194,10 +185,7 @@ footer small{display:block;font:700 12px "Noto Sans KR",sans-serif}
 </style>
 </head>
 <body>
-<div id="pinGate"><div class="box"><div style="font-size:54px">🔒</div><h1>관계자 전용</h1><p>PIN 번호를 입력해 주세요</p>
-<input id="pgIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••"><button id="pgGo">들어가기</button><div class="err" id="pgErr"></div></div></div>
-<script>(function(){const P="7777",i=document.getElementById("pgIn"),go=()=>{if(i.value.trim()===P){try{localStorage.setItem("hub-pin-ok","1")}catch(e){}document.documentElement.classList.remove("locked")}else{document.getElementById("pgErr").textContent="PIN이 맞지 않아요";i.value="";i.focus()}};
-document.getElementById("pgGo").addEventListener("click",go);i.addEventListener("keydown",e=>{if(e.key==="Enter")go()});if(document.documentElement.classList.contains("locked"))setTimeout(()=>i.focus(),50)})();</script>
+
 <div class="flags" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
   <header class="hero">
@@ -216,10 +204,11 @@ document.getElementById("pgGo").addEventListener("click",go);i.addEventListener(
 
   <ol class="steps">
     <li><span>📷</span>화면의 QR을 찍고</li>
-    <li><span>✍️</span>이름·조(숫자) 쓰고</li>
+    <li><span>✍️</span><b id="gmStep" style="font-weight:inherit">이름·조(숫자) 쓰고</b></li>
     <li><span>🚦</span>입장 → 신호에 시작!</li>
   </ol>
 
+  <div id="gmHub" style="max-width:720px;margin:0 auto 24px"></div>
   <h2>🏁 경기 순서 <small>누르면 입장 QR</small></h2>
   <nav class="track" aria-label="경기 순서">
     <a href="#" data-qr="race" style="--c:var(--c2)" title="종목 1 · 레이스">🏎️</a><i></i>
@@ -367,5 +356,6 @@ $("#qrModal").addEventListener("click",e=>{if(e.target.id==="qrModal")$("#qrModa
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#qrModal").classList.remove("on")});
 }
 </script>
+<script src="./grp.js"></script>
 </body>
 </html>
