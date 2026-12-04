@@ -368,7 +368,7 @@ table.gs th:first-child,table.gs td:first-child{text-align:left}
   <div class="edlg" id="edlg"><div class="card">
     <p class="ttl" style="margin:0">이름·조 수정</p>
     <div><label for="edN">이름</label><input id="edN" maxlength="10" autocomplete="off"></div>
-    <div><label for="edG">조</label><input id="edG" maxlength="8" autocomplete="off" placeholder="예: 3조"></div>
+    <div><label for="edG">조·반</label><input id="edG" maxlength="8" autocomplete="off" placeholder="예: 3조"></div>
     <div class="edgs" id="edGs"></div>
     <p class="note" id="edOld"></p>
     <div class="abtns"><button class="btn" id="edOk">저장</button><button class="btn sub" id="edNo">취소</button></div>
@@ -844,9 +844,9 @@ function initAdmin(){
     if(tab==="wait"){
       if(!w.length)html=`<p class="aempty">${p==="run"?"게임 진행 중이에요. 지금 들어오는 학생은 남은 시간만큼 합류해요.":"아직 대기자가 없어요. 학생들이 QR로 들어와 입장하기를 누르면 여기 나와요."}</p>`;
       else{
-        const by=new Map();for(const x of w){const k=x.g||"조 없음";if(!by.has(k))by.set(k,[]);by.get(k).push(x)}
+        const by=new Map();if(window.GRPMODE&&GRPMODE.mode==="class")for(const L of GRPMODE.labels)by.set(L,[]);for(const x of w){const k=x.g||"조 없음";if(!by.has(k))by.set(k,[]);by.get(k).push(x)}
         const keys=[...by.keys()].sort((a,b)=>a.localeCompare(b,"ko",{numeric:true}));
-        html=`<p class="edhint">✎ 이름을 누르면 수정 · 이름을 끌어서 다른 조로 옮기기</p><div class="agrp">${keys.map(k=>{const a=by.get(k).sort((p,q)=>p.t-q.t);return `<div class="g" data-g="${esc(k==="조 없음"?"":k)}"><b>${esc(k)}<span>${a.length}명</span></b>${a.map(x=>`<span class="chip ed" data-d="${esc(x.d)}">${esc(x.n)}</span>`).join("")}</div>`}).join("")}</div>`;
+        html=`<p class="edhint">✎ 이름을 누르면 수정 · 이름을 끌어서 다른 조·반으로 옮기기</p><div class="agrp">${keys.map(k=>{const a=by.get(k).sort((p,q)=>p.t-q.t);return `<div class="g" data-g="${esc(k==="조 없음"?"":k)}"><b>${esc(k)}<span>${a.length}명</span></b>${a.map(x=>`<span class="chip ed" data-d="${esc(x.d)}">${esc(x.n)}</span>`).join("")}</div>`}).join("")}</div>`;
       }
     }else if(tab==="live"){
       html=list.length||sus.length?`<p class="edhint">✎ 이름을 누르면 이름·조 수정</p><ul class="alist">${list.map(x=>row(x)).join("")}${sus.map(x=>row(x,"bad")).join("")}</ul>`
@@ -912,7 +912,7 @@ function initAdmin(){
   $("#aReset").addEventListener("click",()=>arm("reset",$("#aReset"),"한 번 더!",()=>{$("#aReset").textContent="리셋";send({type:"reset"},"리셋 신호 보냄")}));
   /* ---- 이름·조 수정 ---- */
   const who=d=>rowsNow().get(d)||joins.get(d)||[...results.values()].map(r=>r.get(d)).find(Boolean);
-  const allGroups=()=>{const s=new Set();for(const j of joins.values())if(j.g)s.add(j.g);for(const x of rowsNow().values())if(x.g)s.add(x.g);return [...s].sort((a,b)=>a.localeCompare(b,"ko",{numeric:true}))};
+  const allGroups=()=>{const s=new Set(window.GRPMODE&&GRPMODE.mode==="class"?GRPMODE.labels:[]);for(const j of joins.values())if(j.g)s.add(j.g);for(const x of rowsNow().values())if(x.g)s.add(x.g);return [...s].sort((a,b)=>a.localeCompare(b,"ko",{numeric:true}))};
   const save=(d,n,g)=>{
     ED.apply(d,n,g);render();
     post(MEU(d),{n,g,by:"admin"}).catch(()=>{});
