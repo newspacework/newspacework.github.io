@@ -33,14 +33,14 @@
       return;
     }
     if(lab)lab.textContent="학년·반";inp.style.display="none";
-    if(!box){box=document.createElement("div");box.id="gpk";box.className="gpk";inp.parentNode.insertBefore(box,inp.nextSibling)}
-    var p=parse(inp.value);if(p&&!label())sel=p;
+    if(!box){box=document.createElement("div");box.id="gpk";box.className="gpk";inp.parentNode.insertBefore(box,inp.nextSibling);
+      var p0=parse(inp.value);if(p0)sel=p0}   /* 처음 그릴 때만 입력칸 값(이전 반)으로 미리 선택 */
     var d=DEPS.filter(function(x){return x.k===sel.d})[0];
     var h='<div class="row">'+DEPS.map(function(x){return '<button type="button" data-gd="'+x.k+'" class="'+(sel.d===x.k?"on":"")+'">'+x.n+'</button>'}).join("")+'</div>';
     if(d)h+='<div class="row">'+d.rooms.map(function(r,i){return '<button type="button" data-gg="'+(i+1)+'" class="'+(sel.g===i+1?"on":"")+'">'+(i+1)+'학년</button>'}).join("")+'</div>';
     if(d&&sel.g){var n=d.rooms[sel.g-1];h+='<div class="row">';for(var i=1;i<=n;i++)h+='<button type="button" data-gr="'+i+'" class="'+(sel.r===i?"on":"")+'">'+i+'반</button>';h+='</div>'}
     h+='<span class="pick">'+(label()?"👉 "+label():'<small>부서 → 학년 → 반을 차례로 눌러 주세요</small>')+'</span>';
-    box.innerHTML=h;inp.value=label();
+    box.innerHTML=h;inp.value=label();lastV=inp.value;
   }
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("#gpk button");if(!b)return;e.preventDefault();
@@ -50,7 +50,9 @@
     studentUI();
   });
   /* 게임이 다른 기기 정보로 #grp 값을 바꾸면 버튼도 맞춰 줌 */
-  var lastV=null;setInterval(function(){var i=$("#grp");if(!i||mode!=="class")return;if(i.value!==label()&&i.value!==lastV){var p=parse(i.value);if(p){sel=p;studentUI()}}lastV=i.value},700);
+  var lastV="";setInterval(function(){var i=$("#grp");if(!i||mode!=="class")return;
+    if(i.value!==lastV&&i.value!==label()){var p=parse(i.value);if(p){sel=p;studentUI()}}   /* 게임이 값을 바꿨을 때만 */
+    lastV=i.value},400);
 
   /* ---------- 진행자 메뉴 ---------- */
   /* 설정은 메인 페이지(관계자 전용)에서만. 각 종목 진행자 메뉴에는 현재 상태만 보여 줌 */
