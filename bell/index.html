@@ -398,11 +398,11 @@ let INFO={title:store.get("bell-title")||DEFAULT_TITLE,t:0};
 function titleHtml(t){t=esc(t||DEFAULT_TITLE);return t.includes("골든벨")?t.replace("골든벨","<em>골든벨</em>"):t}
 function showTitle(t){const h=document.getElementById("jH1");if(h){h.innerHTML=`<span class="bell">🔔</span> ${titleHtml(t)}`;h.style.wordBreak="keep-all";h.style.fontSize=String(t||"").length>12?"clamp(28px,8.5vw,40px)":""}document.title="🔔 "+(t||DEFAULT_TITLE)}
 /* 청소년 감성 한 줄들 */
-const FUN_OK=["천재 인정 🎉","성경 박사님 등장 🤓","미쳤다 이걸 맞히네 🔥","완벽 그 자체 💯","오늘 폼 미쳤다 😎","이 구역 퀴즈왕 👑"];
-const FUN_NO=["아깝다 😭","괜찮아, 다음 문제 있잖아 💪","헉 이건 낚였다 🎣","다음엔 무조건 맞힌다 🙌","이건 문제가 너무했다 🤯","멘탈 잡고 다음 판! 🧘"];
+const FUN_OK=["천재 인정 🎉","성경 박사님 등장 🤓","대단해, 이걸 맞히네 🔥","완벽 그 자체 💯","오늘 컨디션 최고 😎","이 구역 퀴즈왕 👑"];
+const FUN_NO=["아깝다 😭","괜찮아, 다음 문제 있잖아 💪","헉 이건 낚였다 🎣","다음엔 무조건 맞힌다 🙌","이건 진짜 어려웠다 🤯","멘탈 잡고 다음 판! 🧘"];
 const FUN_LATE=["앗, 시간 초과 ⏰","손이 느렸다… 다음엔 빠르게 ⚡","생각하다 끝나 버림 😵"];
 const FUN_WAIT=["📶 와이파이 끄고 LTE 켜기!","🔋 배터리 충분하지?","👀 옆 친구 답 훔쳐보기 금지!","🙏 시작 전에 짧게 기도 한 번?","🏆 오늘의 퀴즈왕은 바로 너!"];
-const HYPE=["오늘의 퀴즈왕은 누구? 👑","폰 배터리 충전했지? 🔋","와이파이 끄고 LTE로 입장! 📶","성경 좀 읽었다는 사람 손 🙋","틀려도 괜찮아, 재밌으면 장땡 😎","1등을 향해 달려 보자 🔥","QR 찍고 바로 입장! 📷"];
+const HYPE=["오늘의 퀴즈왕은 누구? 👑","폰 배터리 충전했지? 🔋","와이파이 끄고 LTE로 입장! 📶","성경 좀 읽었다는 사람 손 🙋","틀려도 괜찮아, 즐기면 최고 😎","1등을 향해 달려 보자 🔥","QR 찍고 바로 입장! 📷"];
 const CALM={ok:["정답입니다!"],no:["아쉽네요. 다음 문제에서 만회해요"],late:["시간이 지났어요"],wait:["와이파이보다 LTE(데이터)가 더 안정적이에요"]};
 const funOn=()=>!!(document.body&&document.body.classList.contains("fun"));
 const pickFun=(arr,seed)=>{if(!funOn()){const m=arr===FUN_OK?CALM.ok:arr===FUN_NO?CALM.no:arr===FUN_LATE?CALM.late:CALM.wait;return m[0]}return arr[Math.abs(seed|0)%arr.length]};
@@ -669,7 +669,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120907";
+const BUILD="2026120908";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
