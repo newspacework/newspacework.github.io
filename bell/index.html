@@ -669,7 +669,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120916";
+const BUILD="2026120917";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -703,7 +703,7 @@ function onCtl(x,t){
   else if(x.k==="dp"){if(Array.isArray(x.depts)&&x.depts.length){const old=P.depts;P.depts=x.depts.slice(0,60);const me=store.get(ME_KEY);
       if(me){const k=old.indexOf(me.g);if(k>=0&&P.depts[k]&&P.depts[k]!==me.g){store.set(ME_KEY,{n:me.n,g:P.depts[k]});if(Date.now()-t<15000)toast(`📢 ${UN()} 이름이 「${P.depts[k]}」(으)로 바뀌었어요`)}}}}
   else if(x.k==="rk"||x.k==="cr"){if(x.fin)return;P.rk={top:x.k==="rk"?x.top:null,dep:x.dep,i:P.lastRvI};P.showRk=true}
-  else if(x.k==="jd"){const map={};String(x.s||"").split(",").forEach(e=>{const p=e.split(":");if(p.length===3)map[p[0]]=[+p[1],+p[2]]});P.jd={n:x.n,map};if(map[deviceId()]&&Date.now()-t<15000)buzz([60,60,60])}
+  else if(x.k==="jd"){const map={};String(x.s||"").split(",").forEach(e=>{const p=e.split(":");if(p.length>=3)map[p[0]]=[+p[1],+p[2],p[3]!=null?+p[3]:null]});P.jd={n:x.n,map};if(map[deviceId()]&&Date.now()-t<15000)buzz([60,60,60])}
   else if(x.k==="rev"){P.alive=true;if(P.phase==="rv"||P.phase==="lobby")renderSoon()}
   else if(x.k==="bye"){P.bye={msg:String(x.msg||"").slice(0,200),t};P.showRes=false;if(Date.now()-t<15000)buzz([60,60,60])}
   else if(x.k==="end"){P.end=x;P.phase="end";P.bye=null;const sc=parseSc(x.sc);const me=sc.findIndex(e=>e.d===deviceId());
@@ -721,10 +721,10 @@ function tickPlayer(){
 }
 /* ---------- 🔔 골든벨 판정: 끝까지 다 풀고, 틀린 개수로 통과 / 패자부활 대상 / 탈락 ---------- */
 function judgeSplit(list){const n=Object.keys(A.rvd||{}).length;const J={a:1,b:3,rv:true,...(A.jd||{})};const useRv=J.rv&&J.b>J.a;
-  const g=[[],[],[]];list.forEach(r=>{const w=Math.max(0,n-r.ok);g[w<=J.a?0:useRv&&w<=J.b?1:2].push({d:r.d,n:r.n,w})});return {n,J,g,useRv}}
+  const g=[[],[],[]];list.forEach(r=>{const w=Math.max(0,n-r.ok);g[w<=J.a?0:useRv&&w<=J.b?1:2].push({d:r.d,n:r.n,w,s:r.s})});return {n,J,g,useRv}}
 function judgeCard(list){const C=A.cfg;if(!C.judge||A.phase==="lobby"||A.phase==="setup")return "";
   const {n,J,g,useRv}=judgeSplit(list);if(!n)return "";
-  const box=(t,c,arr)=>`<div style="flex:1;min-width:200px;border:2px solid var(--ink);border-radius:12px;padding:10px;background:${c}"><b>${t} · ${arr.length}명</b><p class="note" style="margin:6px 0 0;max-height:22vh;overflow:auto">${arr.map(x=>`${esc(x.n)}<small>(${x.w})</small>`).join(", ")||"-"}</p></div>`;
+  const box=(t,c,arr)=>`<div style="flex:1;min-width:200px;border:2px solid var(--ink);border-radius:12px;padding:10px;background:${c}"><b>${t} · ${arr.length}명</b><p class="note" style="margin:6px 0 0;max-height:22vh;overflow:auto">${arr.map(x=>`${esc(x.n)}<small>(${x.w}개·${x.s}점)</small>`).join(", ")||"-"}</p></div>`;
   const inp=k=>`<input type="number" min="0" max="${n}" data-jd="${k}" value="${J[k]}" style="width:64px;display:inline-block;margin:0 4px;padding:6px;text-align:center">`;
   return `<div class="card sec"><h3>🔔 골든벨 판정 <span class="note">(Q${n}까지 · 안 낸 문제도 틀린 것으로)</span></h3>
     <label class="tog" style="margin:6px 0"><input type="checkbox" id="aJdRv" ${J.rv?"checked":""}>🙋 패자부활 대상도 나누기 <span class="note">(끄면 통과 / 탈락 두 가지만)</span></label>
@@ -732,14 +732,14 @@ function judgeCard(list){const C=A.cfg;if(!C.judge||A.phase==="lobby"||A.phase==
     ${J.rv&&J.b<=J.a?`<p class="note" style="color:#c0392b;font-weight:900">⚠️ 패자부활 기준(${J.b}개)은 통과 기준(${J.a}개)보다 커야 해요. 지금은 패자부활 대상 없이 판정돼요.</p>`:""}
     <div class="row" style="flex-wrap:wrap;gap:8px;align-items:stretch">${box("🎉 통과","#e7f8ec",g[0])}${J.rv?box("🙋 패자부활 대상","#fff4c2",g[1]):""}${box("😢 탈락","#fde8ea",g[2])}</div>
     <button class="btn" id="aJdGo" style="margin-top:10px">📣 판정 발표 (학생 폰 · 큰 화면)</button>
-    <p class="note">이름 옆 (숫자)는 틀린 개수예요. 숫자를 바꾸면 명단이 바로 바뀌고, 발표를 다시 누르면 새 기준으로 다시 알려요.</p></div>`}
+    <p class="note">이름 옆 (○개·○점)은 틀린 개수와 점수예요. 숫자를 바꾸면 명단이 바로 바뀌고, 발표를 다시 누르면 새 기준으로 다시 알려요.</p></div>`}
 async function sendJudge(){const {list}=computeStandings();const {n,J,g,useRv}=judgeSplit(list);
   const ok=await ask(`Q${n}까지 기준으로 발표할까요?<br>🎉 통과 ${g[0].length}명${useRv?` · 🙋 패자부활 대상 ${g[1].length}명`:""} · 😢 탈락 ${g[2].length}명`);if(!ok)return;
-  const s=g.map((arr,c)=>arr.map(x=>x.d+":"+x.w+":"+c).join(",")).filter(Boolean).join(",");
-  if(await ctl({k:"jd",r:A.rid,n,a:J.a,b:useRv?J.b:J.a,rv:useRv?1:0,s,pn:g[0].map(x=>x.n).slice(0,60),rn:g[1].map(x=>x.n).slice(0,60),on:g[2].length}))toast("📣 판정을 발표했어요")}
+  const s=g.map((arr,c)=>arr.map(x=>x.d+":"+x.w+":"+c+":"+x.s).join(",")).filter(Boolean).join(",");
+  if(await ctl({k:"jd",r:A.rid,n,a:J.a,b:useRv?J.b:J.a,rv:useRv?1:0,s,pn:g[0].map(x=>[x.n,x.s,x.w]).slice(0,60),rn:g[1].map(x=>[x.n,x.s,x.w]).slice(0,60),on:g[2].length}))toast("📣 판정을 발표했어요")}
 function judgeBanner(){const J=P.jd;if(!J)return "";const me=(J.map||{})[deviceId()];if(!me)return "";
-  const [w,c]=me;const T=[["#e7f8ec","🎉 통과!",`틀린 문제 ${w}개 · 축하해요!`],["#fff4c2","🙋 패자부활 대상이에요!",`틀린 문제 ${w}개 · 진행자 안내를 기다려요`],["#fde8ea","😢 아쉽게 탈락",`틀린 문제 ${w}개 · 다음엔 꼭 다시 도전!`]][c];
-  return `<div class="card pop" id="pJd" style="text-align:center;background:${T[0]};padding:14px;margin-bottom:10px"><p class="note" style="margin:0">🔔 골든벨 판정 (Q${J.n}까지)</p><p style="font:900 28px 'Noto Sans KR';margin:4px 0">${T[1]}</p><p style="margin:0;font-weight:800">${T[2]}</p></div>`}
+  const [w,c,sc]=me;const T=[["#e7f8ec","🎉 통과!",`틀린 문제 ${w}개 · 축하해요!`],["#fff4c2","🙋 패자부활 대상이에요!",`틀린 문제 ${w}개 · 진행자 안내를 기다려요`],["#fde8ea","😢 아쉽게 탈락",`틀린 문제 ${w}개 · 다음엔 꼭 다시 도전!`]][c];
+  return `<div class="card pop" id="pJd" style="text-align:center;background:${T[0]};padding:14px;margin-bottom:10px"><p class="note" style="margin:0">🔔 골든벨 판정 (Q${J.n}까지)</p><p style="font:900 28px 'Noto Sans KR';margin:4px 0">${T[1]}</p><p style="margin:0;font-weight:800">${T[2]}</p>${sc!=null?`<p style="margin:6px 0 0;font:900 20px 'Noto Sans KR'">내 점수 ${sc}점</p>`:""}</div>`}
 function renderPlayer(){
   if(!P.rid){
     show("pl");
@@ -1917,7 +1917,7 @@ function renderBoard(){
     if(R.fin&&B.crFresh)confetti();return;
   }
   if(B.view==="jd"&&B.jd){const J=B.jd;
-    const col=(t,c,arr,extra)=>`<div style="background:rgba(255,255,255,.06);border:3px solid ${c};border-radius:2vh;padding:2vh 1.6vw;min-height:0;overflow:hidden"><h2 class="bdh" style="color:${c}">${t} <small>${extra}</small></h2><p style="font:900 3vh 'Noto Sans KR';line-height:1.7;margin:0;color:#fff">${arr.map(esc).join(" · ")||"-"}</p></div>`;
+    const col=(t,c,arr,extra)=>`<div style="background:rgba(255,255,255,.06);border:3px solid ${c};border-radius:2vh;padding:2vh 1.6vw;min-height:0;overflow:hidden"><h2 class="bdh" style="color:${c}">${t} <small>${extra}</small></h2>${arr.length?`<div class="brank bsm" style="gap:.6vh">${arr.map((r,k)=>Array.isArray(r)?`<div style="padding:.5vh 1vw;font-size:2.8vh"><b style="font-size:3vh">${k+1}</b><span>${esc(r[0])}<em>틀림 ${r[2]}개</em></span><span class="s" style="font-size:3vh">${r[1]}점</span></div>`:`<div style="padding:.5vh 1vw;font-size:2.8vh"><span>${esc(r)}</span></div>`).join("")}</div>`:`<p class="bex">-</p>`}</div>`;
     el.innerHTML=`<div class="bwrap">${head}<p class="btitle glow" style="text-align:center">🔔 골든벨 판정 <small style="font-size:.5em;color:#c9c6ff">(Q${J.n}까지)</small></p>
       <div style="display:grid;grid-template-columns:${J.rv===0?"2fr .8fr":"1.2fr 1.2fr .8fr"};gap:2vw;flex:1;min-height:0">${col("🎉 통과","#6ee7a0",J.pn||[],`틀린 문제 ${J.a}개 이하 · ${(J.pn||[]).length}명`)}${J.rv===0?"":col("🙋 패자부활 대상","#ffd23f",J.rn||[],`${J.b>J.a?(J.b>J.a+1?`${J.a+1}~${J.b}개`:`${J.b}개`):"이번엔 없음"} · ${(J.rn||[]).length}명`)}
       <div style="background:rgba(255,255,255,.06);border:3px solid #ff8a8a;border-radius:2vh;padding:2vh 1.6vw;text-align:center"><h2 class="bdh" style="color:#ff8a8a">😢 탈락</h2><p style="font:400 10vh 'Black Han Sans';margin:2vh 0;color:#fff">${J.on||0}<small style="font-size:4vh">명</small></p><p style="font:900 2.4vh 'Noto Sans KR';color:#c9c6ff">${J.b+1}개 이상 틀림<br>다음에 다시 도전!</p></div></div>${bFoot()}</div>`;
