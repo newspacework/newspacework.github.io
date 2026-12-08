@@ -190,15 +190,15 @@ footer small{display:block;font:700 12px "Noto Sans KR",sans-serif}
 <div class="wrap">
   <header class="hero">
     <div>
-      <span class="kicker">📱 6종목 · 조 대항전 · 개인상</span>
+      <span class="kicker" id="gmKick">📱 6종목 · 조 대항전 · 개인상</span>
       <h1><span class="l1">폰 들고 모여라! <span class="float" aria-hidden="true">🏅</span></span><span class="l2">스피드 게임 올림픽</span></h1>
       <p class="lead">휴대폰으로 즐기는 <b>5가지 스피드 종목</b>에 큰 화면 <b>리듬 조 대항</b>까지! 종목마다 <b>개인 순위</b>와 <b>조별 점수</b>가 쌓이고, 마지막에 <b>시상대</b>에서 우승 조를 가려요.</p>
     </div>
     <div class="qrbox board"><p>🏟 오늘의 경기</p>
       <div class="sb"><b>6</b><span>종목</span></div>
       <div class="sb"><b>6:30</b><span>폰 경기 시간</span></div>
-      <div class="sb"><b>👥</b><span>조 대항전</span></div>
-      <div class="sb"><b>🥇</b><span>개인상도 있어요</span></div></div>
+      <div class="sb"><b id="gmVsI">👥</b><span id="gmVs">조 대항전</span></div>
+      <div class="sb"><b>🥇</b><span id="gmAw">개인상도 있어요</span></div></div>
     
   </header>
 
@@ -356,6 +356,6 @@ $("#qrModal").addEventListener("click",e=>{if(e.target.id==="qrModal")$("#qrModa
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#qrModal").classList.remove("on")});
 }
 </script>
-<script src="./grp.js?v=20261208a"></script>
+<script src="./grp.js?v=20261209a"></script>
 </body>
 </html>

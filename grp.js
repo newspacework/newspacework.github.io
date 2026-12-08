@@ -81,6 +81,9 @@
       st.innerHTML='👥 입장 방식: <b>'+(mode==="class"?"🏫 학년·반 고르기":mode==="solo"?"🙋 개인전":"✍️ 조 이름 쓰기")+'</b> <a href="../" target="_blank" rel="noopener" style="color:inherit">(메인 페이지에서 6종목 한 번에 변경)</a>';
       return}
     var box=$("#gmbox");if(!box){box=document.createElement("div");box.id="gmbox";box.className="gmbox";hub.appendChild(box)}
+    var VS={team:["👥","조 대항전","개인상도 있어요"],"class":["🏫","반 대항전","개인상도 있어요"],solo:["🙋","개인전","개인 순위로 시상해요"]}[mode];
+    var vi=$("#gmVsI"),vs=$("#gmVs"),aw=$("#gmAw"),kk=$("#gmKick");if(vi)vi.textContent=VS[0];if(vs)vs.textContent=VS[1];if(aw)aw.textContent=VS[2];
+    if(kk)kk.textContent="📱 6종목 · "+(mode==="solo"?"개인전":VS[1]+" · 개인상");
     var step=$("#gmStep");if(step)step.textContent=mode==="class"?"이름·학년·반 고르고":mode==="solo"?"이름만 쓰고":"이름·조(숫자) 쓰고";
     box.innerHTML='<b>👥 입장 방식 · 6종목 전체 적용</b> <small style="font-weight:700;opacity:.7">(바꾸면 모든 종목의 학생 화면이 바로 바뀌어요)</small>'+
       '<div class="row"><button type="button" data-gm="team" class="'+(mode==="team"?"on":"")+'">✍️ 조 이름 쓰기</button><button type="button" data-gm="class" class="'+(mode==="class"?"on":"")+'">🏫 학년·반 고르기</button><button type="button" data-gm="solo" class="'+(mode==="solo"?"on":"")+'">🙋 개인전</button></div>'+
