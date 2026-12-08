@@ -33,7 +33,7 @@
     "html.solo #teams,html.solo #tugviz,html.solo table.gs,html.solo p.ttl:has(+table.gs),html.solo #total-teams{display:none!important}"+
     "html.solo .bmain{grid-template-columns:minmax(0,1fr)!important}"+
     /* 리듬 숨김: 메인 페이지의 리듬 카드·경로·규칙 줄 */
-    "html.nobeat .bt,html.nobeat .b6{display:none!important}html:not(.nobeat) .b5{display:none!important}";
+    "html.nobeat .bt,html.nobeat .b6,html.nobeat a[href^='../beat/'],html.nobeat a[href^='./beat/']{display:none!important}html:not(.nobeat) .b5{display:none!important}";
   document.head.appendChild(css);
 
   function parse(v){var m=/^(.)(\d)-(\d)반$/.exec(String(v||"").replace(/\s+/g,""));if(!m)return null;
