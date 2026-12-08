@@ -669,7 +669,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120919";
+const BUILD="2026120920";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -1810,17 +1810,23 @@ function freshB(x,t){return {rid:x.r,openT:t,title:x.title||DEFAULT_TITLE,depts:
 function initBoard(){
   show("board");document.title="📺 성경 골든벨";
   boardIdle();boardFx();
-  subscribe(CTL,"all",onBoardCtl,ok=>{const c=$("#bConn");if(c)c.textContent=ok?"● 연결됨":"○ 연결 중…"});
+  subscribe(CTL,"all",onBoardCtl,ok=>{const c=$("#bConn");if(c)c.textContent=ok?"● 연결됨":"○ 연결 중…";
+    if(ok&&!B_READY){const t0=Date.now();const w=setInterval(()=>{const now=Date.now();if(B_READY||(now-t0>500&&now-(B_LAST||t0)>400)||now-t0>2500){clearInterval(w);bGo()}},120)}});
+  setTimeout(bGo,12000);
   setInterval(boardTick,200);
 }
-const boardIdle=()=>{$("#board").innerHTML=`<div class="bwrap" style="justify-content:center;align-items:center;gap:3vh;height:100vh"><p style="font-size:14vh;margin:0" class="bell">🔔</p><p class="btitle glow" style="text-align:center;font-size:10vh;line-height:1.15">${titleHtml(INFO.title)}</p><p class="hype" id="bHype">${HYPE[0]}</p><p class="bex" style="font-size:3.6vh;opacity:.9;margin:0">🔒 지금은 오픈 전이에요</p>
+/* 새로고침 직후 지난 신호가 다 들어올 때까지 '불러오는 중' (오픈 전 화면 깜빡임 방지) */
+let B_READY=false,B_LAST=0;
+function bLoading(){const el=$("#board");if(el)el.innerHTML=`<div class="bwrap" style="justify-content:center;align-items:center;height:100vh"><p style="font-size:14vh;margin:0" class="bell">🔔</p><p style="font:900 3.6vh 'Noto Sans KR';color:#c9c6ff">불러오는 중…</p></div>`}
+function bGo(){if(B_READY)return;B_READY=true;if(B.rid||DASH)renderBoard();else boardIdle()}
+const boardIdle=()=>{if(!B_READY){bLoading();return}$("#board").innerHTML=`<div class="bwrap" style="justify-content:center;align-items:center;gap:3vh;height:100vh"><p style="font-size:14vh;margin:0" class="bell">🔔</p><p class="btitle glow" style="text-align:center;font-size:10vh;line-height:1.15">${titleHtml(INFO.title)}</p><p class="hype" id="bHype">${HYPE[0]}</p><p class="bex" style="font-size:3.6vh;opacity:.9;margin:0">🔒 지금은 오픈 전이에요</p>
   <div style="display:flex;align-items:center;gap:3vw;background:rgba(255,255,255,.08);border-radius:2vh;padding:2vh 3vw"><div id="bIdleQR" style="background:#fff;padding:1.2vh;border-radius:1.4vh;line-height:0"></div>
     <div style="text-align:left"><p class="bex" style="font-size:3.2vh;margin:0 0 1vh">📷 QR을 찍어 미리 들어와 있으세요</p><p class="bex" style="font-size:2.4vh;opacity:.8;margin:0">대회가 열리면 폰이 자동으로 입장 화면으로 바뀌어요</p><p style="font:900 3vh 'Noto Sans KR';color:var(--gold);margin:1.4vh 0 0">${esc(prettyUrl())}</p></div></div></div><div style="position:fixed;right:2vw;bottom:2vh;z-index:2;display:flex;gap:10px"><a href="#admin" style="color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:8px 14px;font:800 15px 'Noto Sans KR';text-decoration:none">🛠 진행자 화면</a><a href="./" target="_blank" rel="noopener" style="color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:8px 14px;font:800 15px 'Noto Sans KR';text-decoration:none">📱 학생 화면</a></div>`;{const q=$("#bIdleQR");if(q)qrInto(q,joinUrl(),Math.round(innerHeight*.26))}};
 function boardFx(){if(document.querySelector(".floaty"))return;const f=document.createElement("div");f.className="floaty";const em=["🔔","📖","✨","❓","💡","⭐","🎉","🙏","👑","🔥"];
   for(let k=0;k<18;k++){const e=document.createElement("span");e.textContent=em[k%em.length];e.style.left=(Math.random()*96)+"vw";e.style.animationDuration=(14+Math.random()*16)+"s";e.style.animationDelay=(-Math.random()*25)+"s";e.style.fontSize=(3+Math.random()*4)+"vh";f.appendChild(e)}
   document.body.appendChild(f);let h=0;setInterval(()=>{const el=$("#bHype");if(!el)return;h++;el.style.opacity=0;setTimeout(()=>{el.textContent=HYPE[h%HYPE.length];el.style.opacity=1},400)},3500)}
 let DASH=null;   /* 큰 화면 대시보드 */
-function onBoardCtl(x,t){
+function onBoardCtl(x,t){B_LAST=Date.now();
   if(verCheck(x,t))return;
   if(x.k==="dash"){if(Date.now()-t>12*3600e3||(DASH&&t<DASH.t))return;DASH={...x,t};if(x.unit)setUnit(x.unit);
     if(x.off){if(B.rid)bSoon();else boardIdle()}else{renderBoard();if(Date.now()-t<60000)confetti()}return}
@@ -1890,6 +1896,7 @@ function boardWait(i){const got=B.ans.get(i)||new Set();const left=[...B.joins.e
   return `⏳ 아직 안 낸 사람 ${left.length}명${left.length<=15?": "+left.map(esc).join(", "):""}`}
 function rankRows(top,max){return (top||[]).slice(0,max).map((r,k)=>`<div class="${B.elim&&r[3]===0?"dead":""}"><b>${k+1}</b><span>${esc(r[0])}<em>${dname(r[1])}</em></span><span class="s">${r[2]}${B.elim&&r[3]===0?" 💀":""}</span></div>`).join("")}
 function renderBoard(){
+  if(!B_READY){bLoading();return}
   const el=$("#board");
   if(DASH&&!DASH.off&&DASH.t>=Math.max(B.vt||0,B.openT||0)){renderDash(el);return}
   if(!B.rid)return;
