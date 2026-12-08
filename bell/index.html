@@ -669,7 +669,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120922";
+const BUILD="2026120923";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -732,17 +732,17 @@ function judgeCard(list){const C=A.cfg;if(!C.judge||A.phase==="lobby"||A.phase==
     <p style="font-weight:900;line-height:2.2;margin:6px 0">틀린 문제 ${inp("a")}개 이하 = 🎉 통과${J.rv?` · ${inp("b")}개 이하 = 🙋 패자부활 대상`:""} · 그보다 많으면 😢 탈락</p>
     ${J.rv&&J.b<=J.a?`<p class="note" style="color:#c0392b;font-weight:900">⚠️ 패자부활 기준(${J.b}개)은 통과 기준(${J.a}개)보다 커야 해요. 지금은 패자부활 대상 없이 판정돼요.</p>`:""}
     <div class="row" style="flex-wrap:wrap;gap:8px;align-items:stretch">${box("🎉 통과","#e7f8ec",g[0])}${J.rv?box("🙋 패자부활 대상","#fff4c2",g[1]):""}${box("😢 탈락","#fde8ea",g[2])}</div>
-    <label class="tog" style="margin:4px 0"><input type="checkbox" id="aJdDash" ${J.dash!==false?"checked":""}>📺 최종 대시보드 맨 아래에 판정 결과 넣기</label>
+    <label class="tog" style="margin:4px 0"><input type="checkbox" id="aJdDash" ${J.dash!==false?"checked":""}>📺 큰 화면에도 판정 보이기 <span class="note">(판정 발표 화면 + 최종 대시보드 맨 아래 · 끄면 큰 화면은 순위만, 판정은 학생 폰에만)</span></label>
     ${(()=>{const S=A.jdSent;if(!S)return `<p style="margin:4px 0;font-weight:900;color:#b45309">📣 발표 상태: 아직 발표 안 함</p>`;
       const tm=new Date(S.t),hm=`${tm.getHours()}:${String(tm.getMinutes()).padStart(2,"0")}`;
       const same=S.n===n&&S.a===J.a&&S.b===(useRv?J.b:J.a)&&S.rv===(useRv?1:0)&&S.c.join()===g.map(x=>x.length).join();
       return `<p style="margin:4px 0;font-weight:900;color:${same?"var(--ok)":"#c0392b"}">📣 발표 상태: ✅ ${hm}에 발표함 (Q${S.n}까지 · 통과 ${S.c[0]}${S.rv?` · 부활 ${S.c[1]}`:""} · 탈락 ${S.c[2]})${same?"":" · ⚠️ 기준·결과가 바뀌었어요. 다시 발표해 주세요"}</p>`})()}
-    <button class="btn" id="aJdGo" style="margin-top:10px">📣 판정 발표 (학생 폰 · 큰 화면)</button>
+    <button class="btn" id="aJdGo" style="margin-top:10px">📣 판정 발표 (${J.dash===false?"학생 폰만 · 큰 화면은 순위 그대로":"학생 폰 · 큰 화면"})</button>
     <p class="note">이름 옆 (○개·○점)은 틀린 개수와 점수예요. 숫자를 바꾸면 명단이 바로 바뀌고, 발표를 다시 누르면 새 기준으로 다시 알려요.</p></div>`}
 async function sendJudge(){const {list}=computeStandings();const {n,J,g,useRv}=judgeSplit(list);
   const ok=await ask(`Q${n}까지 기준으로 발표할까요?<br>🎉 통과 ${g[0].length}명${useRv?` · 🙋 패자부활 대상 ${g[1].length}명`:""} · 😢 탈락 ${g[2].length}명`);if(!ok)return;
   const s=g.map((arr,c)=>arr.map(x=>x.d+":"+x.w+":"+c+":"+x.s).join(",")).filter(Boolean).join(",");
-  if(await ctl({k:"jd",r:A.rid,n,a:J.a,b:useRv?J.b:J.a,rv:useRv?1:0,s,pn:g[0].map(x=>[x.n,x.s,x.w]).slice(0,60),rn:g[1].map(x=>[x.n,x.s,x.w]).slice(0,60),on:g[2].length})){A.jdSent={t:Date.now(),n,a:J.a,b:useRv?J.b:J.a,rv:useRv?1:0,c:g.map(x=>x.length)};saveA();renderAdmin(true);toast("📣 판정을 발표했어요")}}
+  if(await ctl({k:"jd",r:A.rid,n,a:J.a,b:useRv?J.b:J.a,rv:useRv?1:0,nb:J.dash===false?1:undefined,s,pn:g[0].map(x=>[x.n,x.s,x.w]).slice(0,60),rn:g[1].map(x=>[x.n,x.s,x.w]).slice(0,60),on:g[2].length})){A.jdSent={t:Date.now(),n,a:J.a,b:useRv?J.b:J.a,rv:useRv?1:0,c:g.map(x=>x.length)};saveA();renderAdmin(true);toast("📣 판정을 발표했어요")}}
 function judgeBanner(){const J=P.jd;if(!J)return "";const me=(J.map||{})[deviceId()];if(!me)return "";
   const [w,c,sc]=me;const T=[["#e7f8ec","🎉 통과!",`틀린 문제 ${w}개 · 축하해요!`],["#fff4c2","🙋 패자부활 대상이에요!",`틀린 문제 ${w}개 · 진행자 안내를 기다려요`],["#fde8ea","😢 아쉽게 탈락",`틀린 문제 ${w}개 · 다음엔 꼭 다시 도전!`]][c];
   return `<div class="card pop" id="pJd" style="text-align:center;background:${T[0]};padding:14px;margin-bottom:10px"><p class="note" style="margin:0">🔔 골든벨 판정 (Q${J.n}까지)</p><p style="font:900 28px 'Noto Sans KR';margin:4px 0">${T[1]}</p><p style="margin:0;font-weight:800">${T[2]}</p>${sc!=null?`<p style="margin:6px 0 0;font:900 20px 'Noto Sans KR'">내 점수 ${sc}점</p>`:""}</div>`}
@@ -1722,7 +1722,8 @@ function renderRun(el){
   on("#aNext",()=>sendQ(A.cur+1));
   on("#aReEnd",()=>{A.phase="run";endContest()});on("#aSaveGh",saveToGh);on("#aPoll",()=>pollRes(true));on("#aShut",shutAll);on("#aBye",sendBye);on("#aDash",()=>sendDash(buildRec(computeStandings().list,"done")));
   on("#aJdGo",sendJudge);
-  on("#aJdDash",()=>{A.jd={a:1,b:3,rv:true,...(A.jd||{})};A.jd.dash=$("#aJdDash").checked;saveA();renderAdmin(true)});
+  on("#aJdDash",()=>{A.jd={a:1,b:3,rv:true,...(A.jd||{})};A.jd.dash=$("#aJdDash").checked;saveA();renderAdmin(true);
+    if(A.jd.dash===false&&A.phase==="end")toast("큰 화면은 📺 대시보드를 다시 누르면 순위로 돌아와요")});
   el.querySelectorAll("[data-jd]").forEach(i=>i.addEventListener("change",()=>{A.jd={a:1,b:3,rv:true,...(A.jd||{})};A.jd[i.dataset.jd]=Math.max(0,parseInt(i.value,10)||0);saveA();renderAdmin(true)}));
   on("#aJdRv",()=>{A.jd={a:1,b:3,rv:true,...(A.jd||{})};A.jd.rv=$("#aJdRv").checked;saveA();renderAdmin(true)});
   on("#aClsRank",showClsRank);on("#aClsRank2",showClsRank);on("#aIndRank",()=>ctl({k:"vw",r:A.rid,v:"end"}));
@@ -1847,14 +1848,14 @@ function onBoardCtl(x,t){B_LAST=Date.now();
   else if(x.k==="cl"){if(B.q&&x.i===B.q.i)B.closed=true}
   else if(x.k==="rv"){if(B.q&&x.i===B.q.i){B.rv=x;B.closed=true;B.view="rv"}}
   else if(x.k==="rk"){B.rk=x;B.view="rk"}
-  else if(x.k==="jd"){B.jd=x;B.view="jd"}
+  else if(x.k==="jd"){if(x.nb){B.jd=null}else{B.jd=x;B.view="jd"}}
   else if(x.k==="cr"){B.cr=x;B.view="cr";B.crFresh=Date.now()-t<60000}
   else if(x.k==="vw"){if(x.v==="end"&&B.end){B.view="end";B.endFresh=false}}
   else if(x.k==="ed"){const j=B.joins.get(x.d);if(j){j.n=String(x.n||j.n).slice(0,10);j.g=+x.g||0}}
   else if(x.k==="dp"){if(Array.isArray(x.depts)&&x.depts.length)B.depts=x.depts.slice(0,60)}
   else if(x.k==="rev"){B.view=B.view==="rv"?"rv":B.view;B.revived=Date.now()}
   else if(x.k==="end"){B.end=x;B.view="end";B.endFresh=Date.now()-t<60000}
-  if("q rv rk cr vw end jd".split(" ").includes(x.k))B.vt=t;
+  if("q rv rk cr vw end".split(" ").includes(x.k)||(x.k==="jd"&&!x.nb))B.vt=t;
   bSoon();
 }
 function onBoardRes(x,t){
