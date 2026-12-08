@@ -352,9 +352,9 @@ body.fun .btitle.glow em{color:transparent}
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="bank.js"></script>
-<script src="bank_ot.js"></script>
-<script src="bank_nt.js"></script>
+<script src="bank.js?v=20261209"></script>
+<script src="bank_ot.js?v=20261209"></script>
+<script src="bank_nt.js?v=20261209"></script>
 <script>
 {
 /* ======================= 공통 ======================= */
@@ -471,7 +471,7 @@ let ITEMS=[];
     for(const line of txt.split("\n")){
       const l=line.trim();if(!l)continue;const p=l.split("|").map(s=>s.trim());const k=p[0];
       if(k==="M"||k==="m"){if(p.length<6)continue;const alts=p[2].split("/").map(s=>s.trim()).filter(Boolean);
-        ITEMS.push({id:id++,cat,k,q:p[1],alts,ans:alts[0],d:p.slice(3,6)})}
+        ITEMS.push({id:id++,cat,k,q:p[1],alts,ans:alts[0],d:p.slice(3,6),ex:p[6]||""})}
       else if(k==="S"){const alts=p[2].split("/").map(s=>s.trim()).filter(Boolean);ITEMS.push({id:id++,cat,k,q:p[1],alts,ans:alts[0]})}
       else if(k==="O"){ITEMS.push({id:id++,cat,k,q:p[1],ox:p[2]==="X"?"X":"O",ex:p[3]||""})}
     }
@@ -508,7 +508,7 @@ function poolsFor(cats){
   return {mc:its.filter(canMC),ox:its.filter(it=>it.k==="O"),sa:its.filter(canSA),gen:its.filter(canGenOX),all:its};
 }
 /* 문제 하나 만들기 */
-function mkMC(it){const opts=shuffle([it.ans,...it.d]);return {src:it.id,c:it.cat,t:"mc",tx:it.q,o:opts,cor:opts.indexOf(it.ans),ans:it.ans}}
+function mkMC(it){const opts=shuffle([it.ans,...it.d]);return {src:it.id,c:it.cat,t:"mc",tx:it.q,o:opts,cor:opts.indexOf(it.ans),ans:it.ans,ex:it.ex||""}}
 function mkSA(it){return {src:it.id,c:it.cat,t:"sa",tx:it.q,alts:it.alts,ans:it.ans}}
 function mkOX(it){return {src:it.id,c:it.cat,t:"ox",tx:it.q,ox:it.ox,ans:it.ox,ex:it.ex}}
 function mkGenOX(it,truth){const cd=truth==="O"?it.ans:it.d[rnd(3)];return {src:it.id,c:it.cat,t:"ox",tx:it.q,cd,ox:truth,ans:truth,ex:truth==="X"?`정답은 「${it.ans}」`:""}}
@@ -669,7 +669,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120909";
+const BUILD="2026120910";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
