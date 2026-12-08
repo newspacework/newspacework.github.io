@@ -183,8 +183,14 @@ footer{margin-top:34px;text-align:center;font:400 18px "Black Han Sans",sans-ser
 footer small{display:block;font:700 12px "Noto Sans KR",sans-serif}
 @media (prefers-reduced-motion:reduce){.float,.stand .m{animation:none}.ev,.ev .go b{transition:none}}
 </style>
+<script>/* 첫 화면 깜빡임 방지: PIN 통과 여부·리듬 숨김을 그리기 전에 적용 */
+(function(){var h=document.documentElement;h.classList.add("nobeat");try{if(localStorage.getItem("nsw-host-ok")==="7777")h.classList.add("hok")}catch(e){}})();</script>
+<style>html.hok .gate{display:none}
+html.nobeat .bt,html.nobeat .b6{display:none!important}html:not(.nobeat) .b5{display:none!important}
+html:not(.gmr) #gmKick,html:not(.gmr) #gmVs,html:not(.gmr) #gmVsI,html:not(.gmr) #gmAw,html:not(.gmr) #gmStep{visibility:hidden}</style>
 </head>
 <body>
+<div class="gate" id="gate"><div class="gcard"><span class="kicker">🔐 진행자 전용</span><h3>스피드 게임 올림픽<br>진행자 안내 화면</h3><input id="gPin" type="password" inputmode="numeric" autocomplete="off" placeholder="진행자 PIN"><button class="act qrbtn" id="gOk">열기</button><p class="note" id="gMsg">학생은 진행자가 보여 주는 QR로 입장해요.</p></div></div>
 
 <div class="flags" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
@@ -323,7 +329,6 @@ footer small{display:block;font:700 12px "Noto Sans KR",sans-serif}
   <div class="modal" id="qrModal" role="dialog" aria-modal="true">
   <div class="mcard"><p class="mno" id="mNo"></p><h3 id="mTitle"></h3><div class="mqr" id="mQr"></div><p class="murl" id="mUrl"></p><p class="mhint">📷 폰 카메라로 찍고 · 이름과 조(숫자) 쓰고 · 입장하기!</p><button class="act" id="mClose">닫기 ✕</button></div>
 </div>
-<div class="gate" id="gate"><div class="gcard"><span class="kicker">🔐 진행자 전용</span><h3>스피드 게임 올림픽<br>진행자 안내 화면</h3><input id="gPin" type="password" inputmode="numeric" autocomplete="off" placeholder="진행자 PIN"><button class="act qrbtn" id="gOk">열기</button><p class="note" id="gMsg">학생은 진행자가 보여 주는 QR로 입장해요.</p></div></div>
 <footer>폰 들고 모여라! 스피드 게임 올림픽<small>newspacework</small></footer>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -357,6 +362,6 @@ $("#qrModal").addEventListener("click",e=>{if(e.target.id==="qrModal")$("#qrModa
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#qrModal").classList.remove("on")});
 }
 </script>
-<script src="./grp.js?v=20261209c"></script>
+<script src="./grp.js?v=20261209d"></script>
 </body>
 </html>

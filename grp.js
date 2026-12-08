@@ -148,7 +148,7 @@
         localStorage.setItem("beat1-teams",JSON.stringify(LABELS.map(function(n){return {n:n,best:0,pts:0,tries:0,done:false}})));location.reload()})}
   }
 
-  function applyAll(){studentUI();adminUI();beatUI()}
+  function applyAll(){studentUI();adminUI();beatUI();document.documentElement.classList.add("gmr")}
   function setMode(m,t,fromSrv,deps){if(fromSrv){if(t<srvT)return;srvT=t}
     if(deps){var before=LABELS.join();if(setDeps(deps)&&LABELS.join()!==before){var p=parse($("#grp")&&$("#grp").value);if(!p){sel={d:null,g:null,r:null};var bx=$("#gpk");if(bx)bx.remove()}if(!edDirty)ED=null}}
     mode=m==="class"?"class":m==="solo"?"solo":"team";document.documentElement.classList.toggle("solo",mode==="solo");try{localStorage.setItem("grp-mode",JSON.stringify({m:mode,deps:DEPS}))}catch(e){}applyAll()}
