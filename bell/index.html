@@ -669,7 +669,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120912";
+const BUILD="2026120913";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -1641,7 +1641,7 @@ function renderRun(el){
   const rows=shown.map(([r,k])=>`<tr class="${r.a?"":"dead"}"><td>${k+1}</td><td>${esc(r.n)}</td><td>${esc(ds[r.g]||"?")}</td><td class="r">${r.s}<small class="note" style="display:block;font-weight:700">${r.ok}개 정답</small></td><td>${C.elim?(r.a?"🟢":"💀"):""}</td><td style="white-space:nowrap"><button class="mini" data-ed="${esc(r.d)}">✏️ 수정</button> <button class="mini" data-ex="${esc(r.d)}">제외</button></td></tr>`).join("");
   const clsCards=ds.map((g,gi)=>{const m=list.filter(r=>r.g===gi);return `<button class="cls ${filt===gi?"on":""} ${m.length?"":"zero"}" data-cf="${gi}"><b><span>${esc(g)}</span><span>${m.length}명</span></b><div class="nm">${m.length?m.map(r=>esc(r.n)).join(", "):"아직 없음"}</div></button>`}).join("");
   const medal=k=>["🥇","🥈","🥉"][k]||(k+1);
-  const top10=list.slice(0,10).map((r,k)=>`<div class="t10 ${r.a?"":"dead"}"><b>${medal(k)}</b><span>${esc(r.n)} <em>${esc(ds[r.g]||"")}</em></span><span class="s">${r.s}<small style="font:700 11px 'Noto Sans KR';color:var(--mut)"> 점 · ${r.ok}개</small>${C.elim&&!r.a?" 💀":""}</span></div>`).join("");
+  const top10=list.slice(0,10).map((r,k)=>`<div class="t10 ${r.a?"":"dead"}"><b>${medal(k)}</b><span>${esc(r.n)} <em>${SOLO()?"":esc(ds[r.g]||"")}</em></span><span class="s">${r.s}<small style="font:700 11px 'Noto Sans KR';color:var(--mut)"> 점 · ${r.ok}개 맞힘</small>${C.elim&&!r.a?" 💀":""}</span></div>`).join("");
   const clsAvg=ds.map((g,gi)=>{const m=list.filter(r=>r.g===gi);return {g,cnt:m.length,avg:m.length?fmt1(m.reduce((a,r)=>a+r.s,0)/m.length):0}}).filter(x=>x.cnt).sort((a,b)=>b.avg-a.avg);
   const topCard=`<div class="card sec"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h3 style="flex:none">${A.phase==="end"?"🏆 최종 순위 TOP 10":"🏆 실시간 순위 TOP 10"}</h3><span class="note" style="flex:none">${Object.keys(A.rvd||{}).length}문제 공개 후</span></div>
     ${list.length?`<div class="t10s">${top10}</div>`:'<p class="note">아직 참가자가 없어요</p>'}
