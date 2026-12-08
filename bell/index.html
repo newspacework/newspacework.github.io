@@ -669,7 +669,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120908";
+const BUILD="2026120909";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -690,7 +690,7 @@ function onCtl(x,t){
     if(fresh&&joined())buzz(40);
   }
   else if(x.k==="cl"){if(P.q&&x.i===P.q.i&&P.phase==="q")P.phase="cl"}
-  else if(x.k==="rv"){P.rvs[x.i]={cor:x.cor,ans:x.ans,acc:x.acc,ex:x.ex};
+  else if(x.k==="rv"){P.rvs[x.i]={cor:x.cor,ans:x.ans,acc:x.acc,ex:x.ex,t:x.t};
     const sc=parseSc(x.sc);const me=sc.findIndex(e=>e.d===deviceId());
     P.prevS=(x.i===P.lastRvI)?P.prevS:P.lastS;
     if(me>=0){const e=sc[me];const sameG=sc.filter(z=>z.g===e.g);P.me={rank:me+1,of:sc.length,grank:sameG.findIndex(z=>z.d===e.d)+1,gof:sameG.length,s:e.s};P.lastS=e.s;P.alive=e.a}
@@ -820,7 +820,7 @@ function renderPlayer(){
     const m=P.me;
     el.innerHTML=`${head}<h2 style="text-align:center;margin:6px 0">📊 지금 순위 <small class="note">(Q${q.i+1}까지)</small></h2>
       ${m?`<div class="card" style="text-align:center;padding:12px"><p class="note">나는</p><p style="font:900 24px 'Noto Sans KR';margin:2px 0">전체 ${m.rank}등 <small class="note">/ ${m.of}명</small></p><p class="note" style="margin:0">우리 ${UN()} ${m.grank}등 / ${m.gof}명 · ${m.s}점</p></div>`:""}
-      ${P.rk.top?phoneTop10(P.rk.top):""}${phoneClsAll(P.rk.dep)}
+      ${myScoreCard()}${phoneClsAll(P.rk.dep)}
       <button class="btn sub" id="pRkX">↩ 정답 화면 보기</button><p class="status" style="font-size:15px;color:var(--mut)">${q.i+1<q.n?"다음 문제를 기다려요…":"최종 발표를 기다려요…"}</p>`;
     $("#pRkX").addEventListener("click",()=>{P.showRk=false;renderPlayer()});
     return;
@@ -832,13 +832,23 @@ function renderPlayer(){
     const ansTxt=q.t==="mc"?`${LET[R.cor]} ${esc(q.o[R.cor])}`:esc(R.ans);
     const verdict=!my&&dead?`<p class="resbig">📣</p><p class="status">${funOn()?"탈락했지만 응원은 계속! 📣":"탈락했어요. 함께 응원해 주세요"}</p>`:!my?`<p class="resbig no">⏰</p><p class="status">${pickFun(FUN_LATE,q.i)}</p>`:ok?`<p class="resbig ok pop">⭕ 정답!</p>${funOn()?`<p class="status" style="color:var(--ok)">${pickFun(FUN_OK,q.i)}</p>`:""}`:`<p class="resbig no">❌</p><p class="status">${pickFun(FUN_NO,q.i)}</p>`;
     const m=P.me;
-    const stand=phoneTop10(R.top)+phoneCls3(R.dt);
+    const stand=myScoreCard()+phoneCls3(R.dt);
     const deadMsg=dead?`<div class="out"><b>탈락 😢</b>남은 문제는 응원해 주세요!</div>`:"";
     el.innerHTML=`${head}${qhd}${verdict}<div class="ansbox"><small>정답</small>${ansTxt}${R.ex?`<small style="margin-top:4px">${esc(R.ex)}</small>`:""}</div>${my&&!ok?`<p class="note" style="text-align:center">내 답: ${q.t==="mc"?esc(myTxt):myTxt}</p>`:""}${stand}${deadMsg}<p class="status" style="font-size:15px;color:var(--mut)">${q.i+1<q.n?"다음 문제를 기다려요…":"최종 발표를 기다려요…"}</p>`;
     if(my&&P.buzzedI!==q.i){P.buzzedI=q.i;buzz(ok?[30,40,30]:[120])}
     return;
   }
 }
+/* 문제 중 폰 화면: 다른 사람 순위 대신 내가 맞힌 개수·내 점수 */
+function myScoreCard(){const all=mine();let n=0,c=0,tot=(P.q&&P.q.n)||0;
+  Object.keys(P.rvs||{}).forEach(k=>{const i=+k,R=P.rvs[k],my=all[i];n++;if(!my)return;
+    const t=R.t||((P.q&&P.q.i===i)?P.q.t:(R.acc?"sa":typeof R.cor==="number"?"mc":"ox"));
+    if(t==="sa"?(R.acc||[]).includes(norm(my.a)):my.a===R.cor)c++});
+  if(!n)return "";
+  return `<div class="card sec" style="padding:14px;text-align:center"><h3 style="margin:0 0 8px">📝 내 성적 <span class="note">(${n}${tot?" / "+tot:""}문제 공개)</span></h3>
+    <div style="display:flex;gap:10px"><div style="flex:1;background:#f3f6ff;border-radius:12px;padding:10px"><p class="note" style="margin:0">맞힌 문제</p><p style="font:900 28px 'Noto Sans KR';margin:2px 0;color:var(--ok)">${c}<small style="font-size:16px;color:var(--mut)"> / ${n}</small></p></div>
+    <div style="flex:1;background:#fff4c2;border-radius:12px;padding:10px"><p class="note" style="margin:0">내 점수</p><p style="font:900 28px 'Noto Sans KR';margin:2px 0">${fmt1(P.lastS||0)}<small style="font-size:16px;color:var(--mut)">점</small></p></div></div>
+    <p class="note" style="margin:8px 0 0">100점 만점 환산 · 남은 문제를 맞히면 계속 올라가요</p></div>`}
 /* 폰에는 자기 순위 대신 TOP 10과 반 TOP 3만 */
 function phoneTop10(top){const t=(top||[]).slice(0,10);if(!t.length)return "";
   return `<div class="card sec" style="padding:12px"><h3>👑 TOP 10</h3><div class="ptop">${t.map((r,k)=>`<div><b>${["🥇","🥈","🥉"][k]||k+1}</b><span>${esc(r[0])} <em>${SOLO()?"":esc(P.depts[r[1]]||"")}</em></span><i>${r[2]}점</i></div>`).join("")}</div></div>`}
