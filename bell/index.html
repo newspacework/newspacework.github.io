@@ -289,7 +289,7 @@ body.fun .btitle.glow em{color:transparent}
 .bkpis>div{background:#25275e;border-radius:1.6vh;padding:1.2vh 1vw;text-align:center}
 .bkpis small{display:block;font:900 2.2vh "Noto Sans KR",sans-serif;color:#c9c6ff}.bkpis b{font:400 4.6vh "Black Han Sans",sans-serif;color:#fff}
 .bkpis .hl{background:var(--gold)}.bkpis .hl small,.bkpis .hl b{color:var(--ink)}
-.bdash{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:2.4vw;flex:1;min-height:0}
+.bdash{display:grid;grid-template-columns:1.5fr;grid-auto-columns:1fr;grid-auto-flow:column;gap:2.4vw;flex:1;min-height:0}
 .bdh{font:400 3.6vh "Black Han Sans",sans-serif;color:var(--gold);margin:0 0 1vh}.bdh small{font:900 2vh "Noto Sans KR",sans-serif;color:#c9c6ff}
 .bdcol{display:flex;flex-direction:column;min-height:0;overflow:hidden}.brank.bsm{--f:2.6vh;gap:calc(var(--f)*.25);flex:1;min-height:0;overflow:hidden}.brank.bsm>div{padding:calc(var(--f)*.18) 1vw;font-size:var(--f)}.brank.bsm b{font-size:calc(var(--f)*1.08)}.brank.bsm .s{font-size:calc(var(--f)*1.12)}
 .pod .st small{font:400 4vh "Black Han Sans",sans-serif;margin-top:1vh}
@@ -669,7 +669,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120911";
+const BUILD="2026120912";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -1832,8 +1832,8 @@ function renderDash(el){
       ${kc&&!SOLO()?`<div class="hl"><small>🏆 1등 ${UN()}</small><b>${cn(kc[0])}</b></div>`:""}${D.hard?`<div><small>😵 가장 어려웠던 문제</small><b>Q${D.hard[0]} · ${D.hard[1]}%</b></div>`:""}</div>
     <div class="bdash">
       <div style="display:flex;flex-direction:column;min-height:0"><h2 class="bdh">👑 개인 순위</h2><div class="podium" style="padding-top:0;gap:1.6vw">${pod(pl[1],1)}${pod(pl[0],0)}${pod(pl[2],2)}</div></div>
-      <div class="bdcol"><h2 class="bdh">4위 ~</h2><div class="brank bsm">${rest||'<p class="bex">-</p>'}</div></div>
-      ${SOLO()?`<div class="bdcol"><h2 class="bdh">16위 ~</h2><div class="brank bsm">${pl.slice(15,30).map((r,k)=>`<div><b>${k+16}</b><span>${esc(r[0])}</span><span class="s">${r[2]}</span></div>`).join("")||'<p class="bex">-</p>'}</div></div>`:`<div class="bdcol"><h2 class="bdh">🏆 ${UN()}별 순위 <small>(${UN()} 평균)</small></h2><div class="brank bsm">${deps||'<p class="bex">-</p>'}</div></div>`}
+      ${pl.length>3?`<div class="bdcol"><h2 class="bdh">${pl.length>15?"4위 ~ 15위":`4위 ~ ${pl.length}위`}</h2><div class="brank bsm">${rest}</div></div>`:""}
+      ${SOLO()?(pl.length>15?`<div class="bdcol"><h2 class="bdh">16위 ~ ${Math.min(pl.length,30)}위</h2><div class="brank bsm">${pl.slice(15,30).map((r,k)=>`<div><b>${k+16}</b><span>${esc(r[0])}</span><span class="s">${r[2]}</span></div>`).join("")}</div></div>`:""):`<div class="bdcol"><h2 class="bdh">🏆 ${UN()}별 순위 <small>(${UN()} 평균)</small></h2><div class="brank bsm">${deps||'<p class="bex">-</p>'}</div></div>`}
     </div>
     ${bFoot()}</div>`;
   /* 목록이 화면에 다 들어가게 글자 크기 맞추기 → 그래도 넘치면 마지막 줄부터 숨김 */
