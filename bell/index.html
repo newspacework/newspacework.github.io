@@ -669,7 +669,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120917";
+const BUILD="2026120918";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -1109,8 +1109,11 @@ function buildRec(list,status,done){
   return {id:A.rid,unit:unitOf(C),title:C.title||DEFAULT_TITLE,t:Date.now(),st:A.openT||Date.now(),status,range:C.range||"",elim:!!C.elim,
     nq:A.stop!=null?A.stop+1:A.deck.length,done,cls:ds,
     pl:list.map(r=>[r.n,r.g,r.s,r.ok,r.a?1:0]),
-    dep:deptSummary(list).map(x=>[x.g,x.avg,x.cnt]),qs};
+    dep:deptSummary(list).map(x=>[x.g,x.avg,x.cnt]),qs,jd:judgeRec(list)};
 }
+/* 골든벨 판정을 썼으면 기록·대시보드에 함께 (통과·부활 대상 이름, 탈락은 인원만) */
+function judgeRec(list){if(!A.cfg.judge||!Object.keys(A.rvd||{}).length)return null;const {n,J,g,useRv}=judgeSplit(list);
+  return {n,a:J.a,b:useRv?J.b:J.a,rv:useRv?1:0,p:g[0].map(x=>x.n),r:g[1].map(x=>x.n),o:g[2].length}}
 /* 큰 화면 대시보드로 보내기 (기록 → 요약 메시지) */
 async function sendDash(r){
   const n=r.pl.length,avg=n?fmt1(r.pl.reduce((t,p)=>t+p[2],0)/n):0,mx=n?Math.max(...r.pl.map(p=>p[2])):0;
@@ -1120,7 +1123,8 @@ async function sendDash(r){
   const cls={};for(const g of used)cls[g]=String(r.cls[g]||"").slice(0,12);
   let take=30,msg;
   do{msg={k:"dash",unit:r.unit||"반",id:r.id,title:r.title,st:r.st,part:r.status!=="done",elim:r.elim,nq:r.nq,done:r.done,n,avg,max:mx,cls,
-      pl:r.pl.slice(0,take).map(p=>[String(p[0]).slice(0,10),p[1],p[2],p[3]]),dep:r.dep.slice(0,20),hard:hard?[hard.i+1,rate(hard),String(hard.tx).slice(0,40)]:null};
+      pl:r.pl.slice(0,take).map(p=>[String(p[0]).slice(0,10),p[1],p[2],p[3]]),dep:r.dep.slice(0,20),hard:hard?[hard.i+1,rate(hard),String(hard.tx).slice(0,40)]:null,
+      jd:r.jd?{...r.jd,p:r.jd.p.slice(0,take).map(x=>String(x).slice(0,10)),r:r.jd.r.slice(0,take).map(x=>String(x).slice(0,10)),pc:r.jd.p.length,rc:r.jd.r.length}:undefined};
     take-=5}while(new TextEncoder().encode(JSON.stringify(msg)).length>3600&&take>5);
   const ok=await ctl(msg);if(ok)toast("📺 큰 화면에 대시보드를 띄웠어요");return ok;
 }
@@ -1867,6 +1871,11 @@ function renderDash(el){
       ${pl.length>3?`<div class="bdcol"><h2 class="bdh">${pl.length>15?"4위 ~ 15위":`4위 ~ ${pl.length}위`}</h2><div class="brank bsm">${rest}</div></div>`:""}
       ${SOLO()?(pl.length>15?`<div class="bdcol"><h2 class="bdh">16위 ~ ${Math.min(pl.length,30)}위</h2><div class="brank bsm">${pl.slice(15,30).map((r,k)=>`<div><b>${k+16}</b><span>${esc(r[0])}</span><span class="s">${r[2]}</span></div>`).join("")}</div></div>`:""):`<div class="bdcol"><h2 class="bdh">🏆 ${UN()}별 순위 <small>(${UN()} 평균)</small></h2><div class="brank bsm">${deps||'<p class="bex">-</p>'}</div></div>`}
     </div>
+    ${D.jd?(()=>{const J=D.jd,nm=a=>a.map(esc).join(" · ")||"-";
+      return `<div style="flex:none;display:grid;grid-template-columns:${J.rv?"1fr 1fr auto":"1fr auto"};gap:1.4vw;background:rgba(255,255,255,.06);border:2px solid rgba(255,210,63,.5);border-radius:1.6vh;padding:1.2vh 1.4vw;font:900 2.2vh 'Noto Sans KR';color:#fff">
+        <div><span style="color:#6ee7a0">🎉 통과 ${J.pc??J.p.length}명</span> <small style="color:#c9c6ff">(틀린 ${J.a}개 이하)</small><br><span style="font-weight:700">${nm(J.p)}</span></div>
+        ${J.rv?`<div><span style="color:#ffd23f">🙋 패자부활 대상 ${J.rc??J.r.length}명</span> <small style="color:#c9c6ff">(${J.b>J.a+1?`${J.a+1}~${J.b}개`:`${J.b}개`})</small><br><span style="font-weight:700">${nm(J.r)}</span></div>`:""}
+        <div style="text-align:center"><span style="color:#ff8a8a">😢 탈락</span><br><span style="font:400 3.4vh 'Black Han Sans'">${J.o}명</span></div></div>`})():""}
     ${bFoot()}</div>`;
   /* 목록이 화면에 다 들어가게 글자 크기 맞추기 → 그래도 넘치면 마지막 줄부터 숨김 */
   el.querySelectorAll(".brank.bsm").forEach(r=>{let f=2.6;r.style.setProperty("--f",f+"vh");
