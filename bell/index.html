@@ -669,7 +669,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120910";
+const BUILD="2026120911";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -818,8 +818,12 @@ function renderPlayer(){
   }
   if(P.phase==="rv"&&P.rk&&P.rk.i===P.lastRvI&&P.showRk){
     const m=P.me;
-    el.innerHTML=`${head}<h2 style="text-align:center;margin:6px 0">📊 지금 순위 <small class="note">(Q${q.i+1}까지)</small></h2>
-      ${m?`<div class="card" style="text-align:center;padding:12px"><p class="note">나는</p><p style="font:900 24px 'Noto Sans KR';margin:2px 0">전체 ${m.rank}등 <small class="note">/ ${m.of}명</small></p><p class="note" style="margin:0">우리 ${UN()} ${m.grank}등 / ${m.gof}명 · ${m.s}점</p></div>`:""}
+    const R0=P.rvs&&P.rvs[q.i];let rkAns="";
+    if(R0){const my0=mine()[q.i];const ok0=my0&&(q.t==="sa"?(R0.acc||[]).includes(norm(my0.a)):my0.a===R0.cor);
+      const at=q.t==="mc"?`${LET[R0.cor]} ${esc(q.o[R0.cor])}`:esc(R0.ans);
+      rkAns=`<div class="ansbox" style="margin-top:4px"><small>Q${q.i+1} 정답 · ${ok0?"⭕ 맞혔어요":my0?"❌ 틀렸어요":"⏰ 답을 못 냈어요"}</small>${at}${R0.ex?`<small style="margin-top:4px">${esc(R0.ex)}</small>`:""}</div>`}
+    el.innerHTML=`${head}${rkAns}<h2 style="text-align:center;margin:6px 0">📊 지금 순위 <small class="note">(Q${q.i+1}까지)</small></h2>
+      ${m?`<div class="card" style="text-align:center;padding:12px"><p class="note">나는</p><p style="font:900 24px 'Noto Sans KR';margin:2px 0">전체 ${m.rank}등 <small class="note">/ ${m.of}명</small></p><p class="note" style="margin:0">${SOLO()?"":`우리 ${UN()} ${m.grank}등 / ${m.gof}명 · `}${m.s}점</p></div>`:""}
       ${myScoreCard()}${phoneClsAll(P.rk.dep)}
       <button class="btn sub" id="pRkX">↩ 정답 화면 보기</button><p class="status" style="font-size:15px;color:var(--mut)">${q.i+1<q.n?"다음 문제를 기다려요…":"최종 발표를 기다려요…"}</p>`;
     $("#pRkX").addEventListener("click",()=>{P.showRk=false;renderPlayer()});
