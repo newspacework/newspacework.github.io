@@ -31,7 +31,7 @@
     ".gmbox button.on{background:#ffd22e}.gmbox p{margin:6px 0 0;font:700 13px 'Noto Sans KR',sans-serif;opacity:.75}"+
     /* 개인전: 조 순위·조 칸·줄다리기 그림 숨김 */
     "html.solo #teams,html.solo #tugviz,html.solo table.gs,html.solo p.ttl:has(+table.gs),html.solo #total-teams{display:none!important}"+
-    "html.solo .bmain{grid-template-columns:minmax(0,1fr)!important}"+
+    "html.solo .bmain{grid-template-columns:minmax(0,1fr)!important}html.solo .tmo{display:none!important}"+
     /* 리듬 숨김: 메인 페이지의 리듬 카드·경로·규칙 줄 */
     "html.nobeat .bt,html.nobeat .b6,html.nobeat a[href^='../beat/'],html.nobeat a[href^='./beat/']{display:none!important}html:not(.nobeat) .b5{display:none!important}";
   document.head.appendChild(css);
@@ -150,7 +150,22 @@
         localStorage.setItem("beat1-teams",JSON.stringify(LABELS.map(function(n){return {n:n,best:0,pts:0,tries:0,done:false}})));location.reload()})}
   }
 
-  function applyAll(){studentUI();adminUI();beatUI();document.documentElement.classList.add("gmr")}
+  /* ---------- 종목 화면 문구: 입장 방식에 맞게 '조' → '반' / 개인전이면 조 문구 빼기 ---------- */
+  var RW={"class":[[/이름·조를 쓰면/g,"이름 쓰고 반을 고르면"],[/이름·조를/g,"이름·반을"],[/이름·조/g,"이름·반"],[/조별/g,"반별"],[/조 ?점수/g,"반 점수"],[/1등 조/g,"1등 반"],[/우리 조를/g,"우리 반을"],[/조원 1인당/g,"반 1인당"],[/조원/g,"반 친구"],
+      [/조에 \+/g,"반에 +"],[/조 없음/g,"반 없음"],[/조 승부/g,"반 승부"],[/많은 조가/g,"많은 반이"],[/조 대항/g,"반 대항"],[/조보너스/g,"반 보너스"],[/다른 조·반/g,"다른 반"],[/^조$/,"반"]],
+    solo:[[/이름·조를 쓰면/g,"이름을 쓰면"],[/이름·조/g,"이름"],[/ · 조에 \+\d+/g,""],[/우리 조를 위해/g,"최고 기록을 위해"],[/ · 이름을 끌어서 다른 조·반으로 옮기기/g,""],[/조 대항/g,"개인전"]]};
+  var ORIG=new WeakMap(),SET=new WeakMap(),rwBusy=false;
+  function rwNode(n){var cur=n.nodeValue;var o=ORIG.get(n);if(o==null||SET.get(n)!==cur){o=cur;ORIG.set(n,o)}
+    var v=o,R=RW[mode];if(R)R.forEach(function(r){v=v.replace(r[0],r[1])});if(v!==cur){n.nodeValue=v}SET.set(n,v)}
+  function rwTree(root){if(!root||$("#gmHub"))return;rwBusy=true;
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)||!/조/.test(ORIG.get(n)||n.nodeValue))return 2;return 1}});
+    var n;while((n=w.nextNode()))rwNode(n);
+    if(root.querySelectorAll)root.querySelectorAll("input[placeholder*='조']").forEach(function(i){var o=i.dataset.ph0||(i.dataset.ph0=i.placeholder);i.placeholder=mode==="class"?o.replace(/조/g,"반").replace("3반","중1-1반"):o});
+    rwBusy=false}
+  if(window.MutationObserver)new MutationObserver(function(ms){if(rwBusy||mode==="team"&&!document.documentElement.classList.contains("rwd"))return;
+    ms.forEach(function(m){if(m.type==="characterData")rwTree(m.target.parentNode);else m.addedNodes.forEach(function(x){rwTree(x.nodeType===3?x.parentNode:x)})})})
+    .observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+  function applyAll(){studentUI();adminUI();beatUI();if(mode!=="team")document.documentElement.classList.add("rwd");rwTree(document.body);document.documentElement.classList.add("gmr")}
   function setMode(m,t,fromSrv,deps){if(fromSrv){if(t<srvT)return;srvT=t}
     if(deps){var before=LABELS.join();if(setDeps(deps)&&LABELS.join()!==before){var p=parse($("#grp")&&$("#grp").value);if(!p){sel={d:null,g:null,r:null};var bx=$("#gpk");if(bx)bx.remove()}if(!edDirty)ED=null}}
     mode=m==="class"?"class":m==="solo"?"solo":"team";document.documentElement.classList.toggle("solo",mode==="solo");try{localStorage.setItem("grp-mode",JSON.stringify({m:mode,deps:DEPS}))}catch(e){}applyAll()}
