@@ -337,7 +337,7 @@ table.gs th:first-child,table.gs td:first-child{text-align:left}
     <div class="lanes" id="lanes"></div>
     <p class="brest" id="bRest"></p>
     <div class="roster" id="roster"></div>
-    <p class="bempty" id="bEmpty">QR을 찍고 이름·조를 쓰면 대기합니다</p>
+    <p class="bempty" id="bEmpty">QR을 찍고 이름·조를 쓰면 뿅망치 들고 대기합니다</p>
   </div>
   <aside class="teams" id="teams"></aside>
   </div>
@@ -743,7 +743,7 @@ function initBoard(){
     renderTeams(list);
     renderRoster();
     $("#bEmpty").style.display=all.length||waiting().length?"none":"block";
-    $("#bEmpty").textContent=cur&&Date.now()>=cur.startAt?"시작! 곧 첫 기록이 들어옵니다":"QR을 찍고 이름·조를 쓰면 대기합니다";
+    $("#bEmpty").textContent=cur&&Date.now()>=cur.startAt?"시작! 곧 첫 기록이 들어옵니다":"QR을 찍고 이름·조를 쓰면 뿅망치 들고 대기합니다";
     boosted=new Set();status();
   }
   let phaseKey="";
@@ -981,6 +981,6 @@ else if(hash==="admin")gate(initAdmin);
 else initPlayer();
 }
 </script>
-<script src="../grp.js?v=20261209i"></script>
+<script src="../grp.js?v=20261209j"></script>
 </body>
 </html>
