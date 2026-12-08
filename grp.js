@@ -89,10 +89,12 @@
     var VS={team:["👥","조 대항전","개인상도 있어요"],"class":["🏫","반 대항전","개인상도 있어요"],solo:["🙋","개인전","개인 순위로 시상해요"]}[mode];
     var vi=$("#gmVsI"),vs=$("#gmVs"),aw=$("#gmAw"),kk=$("#gmKick");if(vi)vi.textContent=VS[0];if(vs)vs.textContent=VS[1];if(aw)aw.textContent=VS[2];
     if(kk)kk.textContent="📱 "+NG+"종목 · "+(mode==="solo"?"개인전":VS[1]+" · 개인상");
+    /* 입장 방식에 따라 바뀌는 설명: data-u="조 방식|반 방식|개인전" */
+    var mi=mode==="class"?1:mode==="solo"?2:0;document.querySelectorAll("[data-u]").forEach(function(el){var p=el.getAttribute("data-u").split("|");el.innerHTML=p[mi]!=null?p[mi]:p[0];el.style.display=el.innerHTML===""&&el.tagName!=="SPAN"?"none":""});
     var step=$("#gmStep");if(step)step.textContent=mode==="class"?"이름·학년·반 고르고":mode==="solo"?"이름만 쓰고":"이름·조(숫자) 쓰고";
     box.innerHTML='<b>👥 입장 방식 · '+NG+'종목 전체 적용</b> <small style="font-weight:700;opacity:.7">(바꾸면 모든 종목의 학생 화면이 바로 바뀌어요)</small>'+
       '<div class="row"><button type="button" data-gm="team" class="'+(mode==="team"?"on":"")+'">✍️ 조 이름 쓰기</button><button type="button" data-gm="class" class="'+(mode==="class"?"on":"")+'">🏫 학년·반 고르기</button><button type="button" data-gm="solo" class="'+(mode==="solo"?"on":"")+'">🙋 개인전</button></div>'+
-      '<p>'+(mode==="class"?"학생은 부서 → 학년 → 반 버튼으로 골라요 (예: 중1-1반) · 순위가 반별로 나와요":mode==="solo"?"학생은 이름만 쓰고 입장해요 · 조 순위 없이 개인 순위만 나와요 (리듬은 조 대항이라 개인전에선 빼 주세요)":"학생이 조 이름을 직접 써요 (숫자만 쓰면 '3조'처럼 자동)")+'</p>'+
+      '<p>'+(mode==="class"?"학생은 부서 → 학년 → 반 버튼으로 골라요 (예: 중1-1반) · 순위가 반별로 나와요":mode==="solo"?"학생은 이름만 쓰고 입장해요 · 조 순위 없이 개인 순위만 나와요"+(NOBEAT?"":" (리듬은 조 대항이라 개인전에선 빼 주세요)"):"학생이 조 이름을 직접 써요 (숫자만 쓰면 '3조'처럼 자동)")+'</p>'+
       (mode==="class"?'<div id="gmEd"></div>':'');
     if(mode==="class")drawEd();
   }

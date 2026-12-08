@@ -184,10 +184,11 @@ footer small{display:block;font:700 12px "Noto Sans KR",sans-serif}
 @media (prefers-reduced-motion:reduce){.float,.stand .m{animation:none}.ev,.ev .go b{transition:none}}
 </style>
 <script>/* 첫 화면 깜빡임 방지: PIN 통과 여부·리듬 숨김을 그리기 전에 적용 */
-(function(){var h=document.documentElement;h.classList.add("nobeat");try{if(localStorage.getItem("nsw-host-ok")==="7777")h.classList.add("hok")}catch(e){}})();</script>
+(function(){var h=document.documentElement;h.classList.add("nobeat");try{var gm=JSON.parse(localStorage.getItem("grp-mode")||"null");if(gm&&gm.m==="solo")h.classList.add("solo")}catch(e){}try{if(localStorage.getItem("nsw-host-ok")==="7777")h.classList.add("hok")}catch(e){}})();</script>
 <style>html.hok .gate{display:none}
 html.nobeat .bt,html.nobeat .b6{display:none!important}html:not(.nobeat) .b5{display:none!important}
-html:not(.gmr) #gmKick,html:not(.gmr) #gmVs,html:not(.gmr) #gmVsI,html:not(.gmr) #gmAw,html:not(.gmr) #gmStep{visibility:hidden}</style>
+html.solo .tmo{display:none!important}html:not(.solo) .soo{display:none!important}
+html:not(.gmr) [data-u],html:not(.gmr) #gmKick,html:not(.gmr) #gmVs,html:not(.gmr) #gmVsI,html:not(.gmr) #gmAw,html:not(.gmr) #gmStep{visibility:hidden}</style>
 </head>
 <body>
 <div class="gate" id="gate"><div class="gcard"><span class="kicker">🔐 진행자 전용</span><h3>스피드 게임 올림픽<br>진행자 안내 화면</h3><input id="gPin" type="password" inputmode="numeric" autocomplete="off" placeholder="진행자 PIN"><button class="act qrbtn" id="gOk">열기</button><p class="note" id="gMsg">학생은 진행자가 보여 주는 QR로 입장해요.</p></div></div>
@@ -199,7 +200,7 @@ html:not(.gmr) #gmKick,html:not(.gmr) #gmVs,html:not(.gmr) #gmVsI,html:not(.gmr)
       <span class="kicker" id="gmKick">📱 5종목 · 조 대항전 · 개인상</span>
       <h1><span class="l1">폰 들고 모여라! <span class="float" aria-hidden="true">🏅</span></span><span class="l2">스피드 게임 올림픽</span></h1>
       <p class="lead b6">휴대폰으로 즐기는 <b>5가지 스피드 종목</b>에 큰 화면 <b>리듬 조 대항</b>까지! 종목마다 <b>개인 순위</b>와 <b>조별 점수</b>가 쌓이고, 마지막에 <b>시상대</b>에서 우승 조를 가려요.</p>
-      <p class="lead b5">휴대폰으로 즐기는 <b>5가지 스피드 종목</b>! 종목마다 <b>개인 순위</b>와 <b>조별 점수</b>가 쌓이고, 마지막에 <b>시상대</b>에서 우승 조를 가려요.</p>
+      <p class="lead b5" data-u="휴대폰으로 즐기는 &lt;b&gt;5가지 스피드 종목&lt;/b&gt;! 종목마다 &lt;b&gt;개인 순위&lt;/b&gt;와 &lt;b&gt;조별 점수&lt;/b&gt;가 쌓이고, 마지막에 &lt;b&gt;시상대&lt;/b&gt;에서 우승 조를 가려요.|휴대폰으로 즐기는 &lt;b&gt;5가지 스피드 종목&lt;/b&gt;! 종목마다 &lt;b&gt;개인 순위&lt;/b&gt;와 &lt;b&gt;반별 점수&lt;/b&gt;가 쌓이고, 마지막에 &lt;b&gt;시상대&lt;/b&gt;에서 우승 반을 가려요.|휴대폰으로 즐기는 &lt;b&gt;5가지 스피드 종목&lt;/b&gt;! 종목마다 &lt;b&gt;개인 순위&lt;/b&gt;가 쌓이고, 마지막에 &lt;b&gt;시상대&lt;/b&gt;에서 우승자를 가려요."></p>
     </div>
     <div class="qrbox board"><p>🏟 오늘의 경기</p>
       <div class="sb"><b class="b6">6</b><b class="b5">5</b><span>종목</span></div>
@@ -246,8 +247,8 @@ html:not(.gmr) #gmKick,html:not(.gmr) #gmVs,html:not(.gmr) #gmVsI,html:not(.gmr)
       <div class="acts"><button class="act qrbtn" data-g="quiz">📷 입장 QR</button><a class="act" href="./quiz/#board" target="_blank" rel="noopener">📺 큰 화면</a><a class="act" href="./quiz/#admin" target="_blank" rel="noopener">🛠 관리자</a><a class="act" href="./quiz/#practice" target="_blank" rel="noopener">🎮 연습</a></div></div>
     <div class="ev" style="--c:var(--c5)"><span class="no">종목 4</span><span class="time">30초</span>
       <div class="head"><span class="emo">👆</span><h3>손가락<br>불나는 30초 🔥</h3></div>
-      <div class="tags"><span>조 대항</span><span>💪 열기 폭발</span></div>
-      <p>30초 동안 버튼을 마구마구 두드려요! 조원 1인당 평균 연타로 1등 조를 가려요.</p>
+      <div class="tags"><span data-u="조 대항|반 대항|개인전"></span><span>💪 열기 폭발</span></div>
+      <p data-u="30초 동안 버튼을 마구마구 두드려요! 조원 1인당 평균 연타로 1등 조를 가려요.|30초 동안 버튼을 마구마구 두드려요! 반 친구 1인당 평균 연타로 1등 반을 가려요.|30초 동안 버튼을 마구마구 두드려요! 가장 많이 두드린 사람이 1등!"></p>
       <div class="acts"><button class="act qrbtn" data-g="tap">📷 입장 QR</button><a class="act" href="./tap/#board" target="_blank" rel="noopener">📺 큰 화면</a><a class="act" href="./tap/#admin" target="_blank" rel="noopener">🛠 관리자</a><a class="act" href="./tap/#practice" target="_blank" rel="noopener">🎮 연습</a></div></div>
     <div class="ev" style="--c:var(--c1)"><span class="no">종목 5</span><span class="time">1분</span>
       <div class="head"><span class="emo">🎯</span><h3>정확히<br>10초 맞히기</h3></div>
@@ -262,7 +263,7 @@ html:not(.gmr) #gmKick,html:not(.gmr) #gmVs,html:not(.gmr) #gmVsI,html:not(.gmr)
   </div>
 
   <a class="podium" href="./total/">
-    <div class="txt"><h3>🏆 시상대</h3><p>종목마다 100점 만점(참가만 해도 50점)으로 환산해<br><span class="b6">여섯</span><span class="b5">다섯</span> 종목을 더한 조별 순위 · 휴대폰 다섯 종목의 개인 순위</p><span class="go">종합 순위 보기 →</span></div>
+    <div class="txt"><h3>🏆 시상대</h3><p>종목마다 100점 만점(참가만 해도 50점)으로 환산해<br><span class="b6">여섯</span><span class="b5">다섯</span> 종목을 더한 <span data-u="조별 순위 · |반별 순위 · |개인 순위"></span><span class="tmo">휴대폰 다섯 종목의 개인 순위</span></p><span class="go">종합 순위 보기 →</span></div>
     <div class="stand" aria-hidden="true">
       <div class="p2"><span class="m">🥈</span>2</div>
       <div class="p1"><span class="m">🥇</span>1</div>
@@ -301,12 +302,16 @@ html:not(.gmr) #gmKick,html:not(.gmr) #gmVs,html:not(.gmr) #gmVsI,html:not(.gmr)
     </section>
     <span class="arw" aria-hidden="true">➜</span>
     <section class="st st3">
-      <span class="sn">3</span><span class="si">👥</span>
-      <h3>우리 조 점수</h3>
-      <p class="pl"><b>조원 1인당 평균</b>으로 겨뤄요<br><small>인원이 달라도 공평!</small></p>
-      <p class="pl">1등 조 <b>100</b> ~ 최소 <b>50</b>으로 환산</p>
+      <span class="sn">3</span><span class="si" data-u="👥|🏫|🙋"></span>
+      <div class="tmo"><h3 data-u="우리 조 점수|우리 반 점수|"></h3>
+      <p class="pl" data-u="&lt;b&gt;조원 1인당 평균&lt;/b&gt;으로 겨뤄요&lt;br&gt;&lt;small&gt;인원이 달라도 공평!&lt;/small&gt;|&lt;b&gt;반 친구 1인당 평균&lt;/b&gt;으로 겨뤄요&lt;br&gt;&lt;small&gt;인원이 달라도 공평!&lt;/small&gt;|"></p>
+      <p class="pl" data-u="1등 조 &lt;b&gt;100&lt;/b&gt; ~ 최소 &lt;b&gt;50&lt;/b&gt;으로 환산|1등 반 &lt;b&gt;100&lt;/b&gt; ~ 최소 &lt;b&gt;50&lt;/b&gt;으로 환산|"></p>
       <div class="medals"><span>🥇<b>+5</b></span><span>🥈<b>+3</b></span><span>🥉<b>+2</b></span></div>
-      <p class="sm">종목마다 개인 1·2·3등이 나온 조에 보너스!</p>
+      <p class="sm" data-u="종목마다 개인 1·2·3등이 나온 조에 보너스!|종목마다 개인 1·2·3등이 나온 반에 보너스!|"></p></div>
+      <div class="soo"><h3>나 혼자 겨뤄요</h3>
+      <p class="pl"><b>조·반 없이</b> 개인 순위만<br><small>모두가 나의 라이벌!</small></p>
+      <p class="pl">종목마다 1등 <b>100</b> ~ 최소 <b>50</b>점</p>
+      <p class="sm">조·반 보너스는 없어요</p></div>
     </section>
     <span class="arw" aria-hidden="true">➜</span>
     <section class="st st4">
@@ -314,20 +319,20 @@ html:not(.gmr) #gmKick,html:not(.gmr) #gmVs,html:not(.gmr) #gmVsI,html:not(.gmr)
       <h3><span class="b6">여섯</span><span class="b5">다섯</span> 종목 더하기</h3>
       <div class="stack" aria-hidden="true"><i style="--c:var(--c2)"></i><i style="--c:var(--c3)"></i><i style="--c:var(--c4)"></i><i style="--c:var(--c5)"></i><i style="--c:var(--c1)"></i><i class="bt" style="--c:var(--c6)"></i></div>
       <p class="tot">250 <small>~</small> 500<span>점</span></p>
-      <p class="sm">개인은 휴대폰 5종목 합계<br>조는 <span class="b6">리듬까지 6종목</span><span class="b5">5종목</span> + 개인상 보너스!<br>가장 높은 조가 <b>우승</b> 🎉</p>
+      <p class="sm tmo">개인은 휴대폰 5종목 합계<br><span data-u="조|반|"></span>는 <span class="b6">리듬까지 6종목</span><span class="b5">5종목</span> + 개인상 보너스!<br>가장 높은 <span data-u="조가|반이|"></span> <b>우승</b> 🎉</p><p class="sm soo">휴대폰 5종목 환산 점수의 합계<br>가장 높은 사람이 <b>우승</b> 🎉</p>
     </section>
   </div>
 
   <div class="rules">
-    <div class="rule"><b>👥 조별 점수</b><span>종목마다 <em>조원 1인당 평균</em>으로 겨뤄요. 인원이 달라도 공평! 1등 조 <em>100</em> ~ 최소 <em>50</em>점으로 환산해 더해요.</span></div>
-    <div class="rule"><b>🥇 개인 보너스</b><span>종목마다 개인 1·2·3등은 우리 조에 <em>+5 / +3 / +2점</em>을 더 가져다줘요.</span></div>
-    <div class="rule"><b>📱 같은 폰으로</b><span>모든 종목을 <em>같은 폰</em>으로 해야 점수가 한 사람으로 합쳐져요. 조는 <em>숫자</em>로!</span></div>
+    <div class="rule tmo"><b data-u="👥 조별 점수|🏫 반별 점수|"></b><span data-u="종목마다 &lt;em&gt;조원 1인당 평균&lt;/em&gt;으로 겨뤄요. 인원이 달라도 공평! 1등 조 &lt;em&gt;100&lt;/em&gt; ~ 최소 &lt;em&gt;50&lt;/em&gt;점으로 환산해 더해요.|종목마다 &lt;em&gt;반 친구 1인당 평균&lt;/em&gt;으로 겨뤄요. 인원이 달라도 공평! 1등 반 &lt;em&gt;100&lt;/em&gt; ~ 최소 &lt;em&gt;50&lt;/em&gt;점으로 환산해 더해요.|"></span></div><div class="rule soo"><b>🙋 개인전</b><span>조·반 없이 <em>나 혼자</em> 겨뤄요. 종목마다 1등 <em>100</em> ~ 최소 <em>50</em>점으로 환산해 더해요.</span></div>
+    <div class="rule tmo"><b>🥇 개인 보너스</b><span>종목마다 개인 1·2·3등은 우리 <span data-u="조|반|"></span>에 <em>+5 / +3 / +2점</em>을 더 가져다줘요.</span></div>
+    <div class="rule"><b>📱 같은 폰으로</b><span>모든 종목을 <em>같은 폰</em>으로 해야 점수가 한 사람으로 합쳐져요. <span data-u="조는 &lt;em&gt;숫자&lt;/em&gt;로!|반은 &lt;em&gt;버튼&lt;/em&gt;으로 골라요!|"></span></span></div>
   </div>
 
   <p class="note" style="text-align:center">🔐 큰 화면·관리자도 같은 진행자 PIN이 필요해요 · 큰 화면에서는 오른쪽 아래 '효과음 켜기'를 한 번 눌러 주세요</p>
 
   <div class="modal" id="qrModal" role="dialog" aria-modal="true">
-  <div class="mcard"><p class="mno" id="mNo"></p><h3 id="mTitle"></h3><div class="mqr" id="mQr"></div><p class="murl" id="mUrl"></p><p class="mhint">📷 폰 카메라로 찍고 · 이름과 조(숫자) 쓰고 · 입장하기!</p><button class="act" id="mClose">닫기 ✕</button></div>
+  <div class="mcard"><p class="mno" id="mNo"></p><h3 id="mTitle"></h3><div class="mqr" id="mQr"></div><p class="murl" id="mUrl"></p><p class="mhint" data-u="📷 폰 카메라로 찍고 · 이름과 조(숫자) 쓰고 · 입장하기!|📷 폰 카메라로 찍고 · 이름 쓰고 학년·반 고르고 · 입장하기!|📷 폰 카메라로 찍고 · 이름 쓰고 · 입장하기!"></p><button class="act" id="mClose">닫기 ✕</button></div>
 </div>
 <footer>폰 들고 모여라! 스피드 게임 올림픽<small>newspacework</small></footer>
 </div>
@@ -362,6 +367,6 @@ $("#qrModal").addEventListener("click",e=>{if(e.target.id==="qrModal")$("#qrModa
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#qrModal").classList.remove("on")});
 }
 </script>
-<script src="./grp.js?v=20261209d"></script>
+<script src="./grp.js?v=20261209f"></script>
 </body>
 </html>
