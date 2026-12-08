@@ -87,7 +87,7 @@ footer button:hover{border-color:#d9dde6}
     <li><b>종목 점수</b>: 게임에서 받은 점수 그대로 (레이스 맞히면 +5, 두더지 +5, 성경 3초 안 +10, 불나는 30초 1번에 +1, 10초는 오차가 작은 순)</li>
     <li><b>환산</b>: <span class="f">50 + 50 × (내 점수 ÷ 1등 점수)</span> — 1등 100점, 1등의 절반 75점, 참가만 해도 최소 50점!</li>
     <li><b>조 점수</b>: 종목마다 <b>조원 1인당 평균</b>을 같은 방식으로 환산(1등 조 100 ~ 최소 50) + 개인 🥇+5 🥈+3 🥉+2</li>
-    <li><b>리듬 맞춰 말하기</b>: 조 대항 · 성공한 판 수를 1등 조 100 ~ 최소 50으로 환산 (조 점수에만)</li>
+    <li class="bt"><b>리듬 맞춰 말하기</b>: 조 대항 · 성공한 판 수를 1등 조 100 ~ 최소 50으로 환산 (조 점수에만)</li>
     <li><b>종합</b>: <b>지금까지 한 종목만</b> 환산 점수를 더해요 — 1종목만 했으면 그 종목 점수가, 2종목 했으면 두 종목 합이 종합 순위예요 (안 한 종목은 –)</li>
   </ol></details>
 <div id="allBox"><section><h2 id="aH">📋 개인 종합 전체 순위</h2><div id="allList"></div></section></div>
@@ -110,6 +110,8 @@ const GAMES=[
   /* 리듬: 큰 화면에서 진행자가 조별로 진행 → 조 점수에만 들어감 (개인 순위 없음) */
   {id:"beat",name:"리듬",base:ROOT+"-beat",salt:"RETREAT-2026-BEAT",team:true}
 ];
+/* 🎵 리듬 맞춰 말하기 숨김 — 다시 보이려면 false (메인 페이지는 grp.js 의 NOBEAT) */
+const HIDE_BEAT=true;if(HIDE_BEAT)GAMES.splice(GAMES.findIndex(g=>g.id==="beat"),1);
 const PGAMES=GAMES.filter(g=>!g.team);   /* 개인 순위에 들어가는 종목 */
 const COUNT=5,BONUS=[5,3,2];   /* 개인 1·2·3등 → 그 조의 종목 환산 점수에 더함 */
 const hashCode=s=>{let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36).toUpperCase().padStart(6,"0").slice(-4)};
@@ -233,7 +235,7 @@ function render(){
     const doneTxt=pN?`지금까지 한 ${pN}종목(${played.map(g=>g.name).join("·")})만 더한 점수`:"아직 한 종목이 없어요";
     $("#mainH").innerHTML=`단합대회 <em>종합</em> 순위${pN&&pN<GAMES.length?` <small style="font-size:.45em;opacity:.75">(${pN}/${GAMES.length}종목까지)</small>`:""}`;
     $("#tH").textContent="👥 조별 종합";$("#tSub").textContent=`${doneTxt} · 종목마다 조원 1인당 평균을 1등 조 100 ~ 최소 50으로 환산 + ${bonusTxt}${played.some(g=>g.team)?", 리듬은 성공한 판 수로 환산":""}`;
-    $("#pH").textContent="🏅 개인 종합 TOP 10";$("#pSub").textContent=`${ppN?`지금까지 한 개인 종목 ${ppN}개 합계 · 최대 ${ppN*100}점`:"아직 개인 종목 기록이 없어요"} (리듬은 조 대항이라 개인 합계에 없음) · 같은 폰으로 참가해야 한 사람으로 합산`;
+    $("#pH").textContent="🏅 개인 종합 TOP 10";$("#pSub").textContent=`${ppN?`지금까지 한 개인 종목 ${ppN}개 합계 · 최대 ${ppN*100}점`:"아직 개인 종목 기록이 없어요"} ${HIDE_BEAT?"":"(리듬은 조 대항이라 개인 합계에 없음) "}· 같은 폰으로 참가해야 한 사람으로 합산`;
     $("#aH").textContent="📋 개인 종합 전체 순위";
     if(!ts.length)$("#teams").innerHTML=`<p class="empty">아직 점수가 없어요.<br>게임을 하면 여기에 조별 점수가 쌓여요.</p>`;
     else{
@@ -298,6 +300,6 @@ $("#copy").addEventListener("click",()=>{
 render();
 }
 </script>
-<script src="../grp.js?v=20261209a"></script>
+<script src="../grp.js?v=20261209b"></script>
 </body>
 </html>

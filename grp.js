@@ -5,6 +5,9 @@
 (function(){
   var TOPIC="https://ntfy.sh/hdk-retreat-r7k2m9-gmode";
   /* 반 편성: 중등부 1~3학년 2반씩, 고등부 1학년 2반 · 2학년 3반 · 3학년 2반 */
+  /* 🎵 리듬 맞춰 말하기 숨김 스위치 — 다시 보이려면 false 로 (종합 순위는 total/index.html 의 HIDE_BEAT 도 false) */
+  var NOBEAT=true,NG=NOBEAT?5:6;
+  document.documentElement.classList.toggle("nobeat",NOBEAT);
   var DEF_DEPS=[{k:"중",n:"중등부",rooms:[2,2,2]},{k:"고",n:"고등부",rooms:[2,3,2]}];
   var DEPS=DEF_DEPS,LABELS=[];
   /* 반 편성은 메인 페이지에서 고치고 6종목에 함께 보냄 → 검사해서 쓰기 */
@@ -28,7 +31,9 @@
     ".gmbox button.on{background:#ffd22e}.gmbox p{margin:6px 0 0;font:700 13px 'Noto Sans KR',sans-serif;opacity:.75}"+
     /* 개인전: 조 순위·조 칸·줄다리기 그림 숨김 */
     "html.solo #teams,html.solo #tugviz,html.solo table.gs,html.solo p.ttl:has(+table.gs),html.solo #total-teams{display:none!important}"+
-    "html.solo .bmain{grid-template-columns:minmax(0,1fr)!important}";
+    "html.solo .bmain{grid-template-columns:minmax(0,1fr)!important}"+
+    /* 리듬 숨김: 메인 페이지의 리듬 카드·경로·규칙 줄 */
+    "html.nobeat .bt,html.nobeat .b6{display:none!important}html:not(.nobeat) .b5{display:none!important}";
   document.head.appendChild(css);
 
   function parse(v){var m=/^(.)(\d)-(\d)반$/.exec(String(v||"").replace(/\s+/g,""));if(!m)return null;
@@ -78,14 +83,14 @@
     var hub=$("#gmHub");
     if(!hub){var ad=$("#admin .astat")||$("#admin .ahead");if(!ad)return;
       var st=$("#gmstat");if(!st){st=document.createElement("p");st.id="gmstat";st.style.cssText="margin:8px 0;font:800 14px 'Noto Sans KR',sans-serif;text-align:center";ad.parentNode.insertBefore(st,ad.nextSibling)}
-      st.innerHTML='👥 입장 방식: <b>'+(mode==="class"?"🏫 학년·반 고르기":mode==="solo"?"🙋 개인전":"✍️ 조 이름 쓰기")+'</b> <a href="../" target="_blank" rel="noopener" style="color:inherit">(메인 페이지에서 6종목 한 번에 변경)</a>';
+      st.innerHTML='👥 입장 방식: <b>'+(mode==="class"?"🏫 학년·반 고르기":mode==="solo"?"🙋 개인전":"✍️ 조 이름 쓰기")+'</b> <a href="../" target="_blank" rel="noopener" style="color:inherit">(메인 페이지에서 '+NG+'종목 한 번에 변경)</a>';
       return}
     var box=$("#gmbox");if(!box){box=document.createElement("div");box.id="gmbox";box.className="gmbox";hub.appendChild(box)}
     var VS={team:["👥","조 대항전","개인상도 있어요"],"class":["🏫","반 대항전","개인상도 있어요"],solo:["🙋","개인전","개인 순위로 시상해요"]}[mode];
     var vi=$("#gmVsI"),vs=$("#gmVs"),aw=$("#gmAw"),kk=$("#gmKick");if(vi)vi.textContent=VS[0];if(vs)vs.textContent=VS[1];if(aw)aw.textContent=VS[2];
-    if(kk)kk.textContent="📱 6종목 · "+(mode==="solo"?"개인전":VS[1]+" · 개인상");
+    if(kk)kk.textContent="📱 "+NG+"종목 · "+(mode==="solo"?"개인전":VS[1]+" · 개인상");
     var step=$("#gmStep");if(step)step.textContent=mode==="class"?"이름·학년·반 고르고":mode==="solo"?"이름만 쓰고":"이름·조(숫자) 쓰고";
-    box.innerHTML='<b>👥 입장 방식 · 6종목 전체 적용</b> <small style="font-weight:700;opacity:.7">(바꾸면 모든 종목의 학생 화면이 바로 바뀌어요)</small>'+
+    box.innerHTML='<b>👥 입장 방식 · '+NG+'종목 전체 적용</b> <small style="font-weight:700;opacity:.7">(바꾸면 모든 종목의 학생 화면이 바로 바뀌어요)</small>'+
       '<div class="row"><button type="button" data-gm="team" class="'+(mode==="team"?"on":"")+'">✍️ 조 이름 쓰기</button><button type="button" data-gm="class" class="'+(mode==="class"?"on":"")+'">🏫 학년·반 고르기</button><button type="button" data-gm="solo" class="'+(mode==="solo"?"on":"")+'">🙋 개인전</button></div>'+
       '<p>'+(mode==="class"?"학생은 부서 → 학년 → 반 버튼으로 골라요 (예: 중1-1반) · 순위가 반별로 나와요":mode==="solo"?"학생은 이름만 쓰고 입장해요 · 조 순위 없이 개인 순위만 나와요 (리듬은 조 대항이라 개인전에선 빼 주세요)":"학생이 조 이름을 직접 써요 (숫자만 쓰면 '3조'처럼 자동)")+'</p>'+
       (mode==="class"?'<div id="gmEd"></div>':'');
@@ -106,7 +111,7 @@
         (ED.length>1?'<button type="button" data-edel="'+di+'" style="flex:none;padding:4px 8px;font-size:13px">✕</button>':'')+'</div>'});
     var L=edLabels();
     h+='<div class="row" style="margin-top:10px">'+(ED.length<4?'<button type="button" id="gmEdAdd" style="flex:none;font-size:14px">➕ 부서 추가</button>':'')+
-      '<button type="button" id="gmEdDef" style="flex:none;font-size:14px">↺ 기본값</button><button type="button" id="gmEdSave" class="'+(edDirty?"on":"")+'" '+(L?"":"disabled")+'>💾 6종목에 적용</button></div>'+
+      '<button type="button" id="gmEdDef" style="flex:none;font-size:14px">↺ 기본값</button><button type="button" id="gmEdSave" class="'+(edDirty?"on":"")+'" '+(L?"":"disabled")+'>💾 '+NG+'종목에 적용</button></div>'+
       '<p id="gmEdPrev">'+(L?(edDirty?"<b style='color:#c0392b'>아직 적용 안 됨</b> · ":"✅ 적용 중 · ")+"총 "+L.length+"개 반: "+L.join(", "):"⚠️ 부서 이름을 쓰고, 첫 글자가 서로 달라야 해요 (예: 중등부·고등부)")+'</p></div>';
     el.innerHTML=h}
   function edChanged(redraw){edDirty=true;if(redraw)drawEd();else{var L=edLabels(),p=$("#gmEdPrev"),b=$("#gmEdSave");if(p)p.innerHTML=L?"<b style='color:#c0392b'>아직 적용 안 됨</b> · 총 "+L.length+"개 반: "+L.join(", "):"⚠️ 부서 이름을 쓰고, 첫 글자가 서로 달라야 해요 (예: 중등부·고등부)";if(b){b.disabled=!L;b.classList.add("on")}}}
