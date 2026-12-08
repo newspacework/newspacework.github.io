@@ -669,7 +669,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120914";
+const BUILD="2026120915";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -1640,7 +1640,7 @@ function renderRun(el){
         dist=`<div class="dist">${["O","X"].map(k=>`<div><span style="width:22px">${k}</span><i style="width:${c[k]/mx*60}%;background:var(--${k.toLowerCase()})"></i><span>${c[k]}</span>${k===q.ox?" ✅":""}</div>`).join("")}</div>`}
       else{const g=new Map();for(const [d,r] of m){if(excluded(d))continue;const n=norm(r.a);if(!g.has(n))g.set(n,{raw:r.a,c:0});g.get(n).c++}
         const arr=[...g].sort((a,b)=>b[1].c-a[1].c);
-        dist=arr.length?`<p class="note">답을 눌러 정답 인정/취소 (공개 전·후 모두 가능)</p><div class="salist">${arr.map(([n,v])=>{const ok=isCorrect(q,i,v.raw);return `<div class="sa ${ok?"ok":""}" data-n="${esc(n)}" data-ok="${ok?1:0}"><i>${ok?"✅":"⬜"}</i>${esc(v.raw)}<em>${v.c}명</em></div>`}).join("")}</div>`:`<p class="note">아직 제출된 답이 없어요</p>`}
+        dist=arr.length?`<p class="note">답을 눌러 정답 인정/취소 (공개 전·후 모두 가능)</p><div class="salist">${arr.map(([n,v])=>{const ok=isCorrect(q,i,v.raw);return `<div class="sa ${ok?"ok":""}" data-n="${esc(n)}" data-ok="${ok?1:0}"><i>${ok?"✅":"⬜"}</i>${esc(v.raw)}${A.ovr&&A.ovr[i]&&(n in A.ovr[i])?`<small style="color:#c0392b;font-weight:900"> ✋진행자</small>`:""}<em>${v.c}명</em></div>`}).join("")}</div>`:`<p class="note">아직 제출된 답이 없어요</p>`}
     }
     let btns="";
     if(st==="ready")btns=`<button class="btn" id="aSend">▶ ${i+1}번 문제 내기</button><button class="btn sub" id="aSwap">🔁 이 문제 바꾸기</button>`;
@@ -1719,7 +1719,10 @@ function renderRun(el){
   on("#aCls",editClasses);
   el.querySelectorAll("[data-ed]").forEach(b=>b.addEventListener("click",()=>editPlayer(b.dataset.ed)));
   el.querySelectorAll("[data-ex]").forEach(b=>b.addEventListener("click",()=>{const d=b.dataset.ex;const s=new Set(A.excl||[]);s.has(d)?s.delete(d):s.add(d);A.excl=[...s];saveA();renderAdmin(true)}));
-  el.querySelectorAll(".sa[data-n]").forEach(b=>b.addEventListener("click",()=>{const i=A.cur;A.ovr=A.ovr||{};A.ovr[i]=A.ovr[i]||{};A.ovr[i][b.dataset.n]=b.dataset.ok!=="1";saveA();renderAdmin(true)}));
+  el.querySelectorAll(".sa[data-n]").forEach(b=>b.addEventListener("click",async()=>{const i=A.cur,q=A.deck[i],acc=b.dataset.ok!=="1";
+    const raw=b.textContent.replace(/✋진행자/,"").replace(/^[✅⬜]/,"").replace(/\d+명$/,"").trim();
+    if(!await ask(acc?`「${esc(raw)}」을(를) <b style="color:var(--ok)">정답으로 인정</b>할까요?<br><small class="note">정답: ${esc(q.ans)}</small>`:`「${esc(raw)}」을(를) <b style="color:#c0392b">오답으로</b> 바꿀까요?`,acc?"정답 인정":"오답 처리"))return;
+    A.ovr=A.ovr||{};A.ovr[i]=A.ovr[i]||{};A.ovr[i][b.dataset.n]=acc;saveA();renderAdmin(true);toast(acc?"✅ 정답으로 인정했어요 · 공개 후라면 '다시 공개'를 눌러 주세요":"오답으로 바꿨어요")}));
   adminTick();
 }
 
