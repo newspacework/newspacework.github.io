@@ -619,7 +619,7 @@ function initPlayer(){
   $("#jGo").addEventListener("click",doJoin);
   $("#jName").addEventListener("keydown",e=>{if(e.key==="Enter")doJoin()});
   let opened=false;setTimeout(()=>{if(!opened)netWarn(true)},9000);
-  subscribe(CTL,"all",onCtl,ok=>{$("#jConn").textContent=ok?"● 진행자와 연결됨":"○ 연결 다시 시도 중…";if(ok){opened=true;netWarn(false);if(!READY)setTimeout(()=>{READY=true;renderSoon()},1800)}});
+  subscribe(CTL,"all",onCtl,ok=>{$("#jConn").textContent=ok?"● 진행자와 연결됨":"○ 연결 다시 시도 중…";if(ok){opened=true;netWarn(false);if(!READY){const t0=Date.now();const w=setInterval(()=>{const now=Date.now();if(READY||(now-t0>500&&now-(CTL_LAST||t0)>400)||now-t0>2500){clearInterval(w);if(!READY){READY=true;renderSoon()}}},120)}}});
   setTimeout(()=>{if(!READY){READY=true;renderSoon()}},12000);
   renderPlayer();
   setInterval(tickPlayer,200);
@@ -669,11 +669,12 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120918";
+const BUILD="2026120919";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
-function onCtl(x,t){
+let CTL_LAST=0;   /* 새로고침 직후 지난 신호가 몰려 들어오는 동안은 '불러오는 중' (입장 화면 깜빡임 방지) */
+function onCtl(x,t){CTL_LAST=Date.now();
   if(verCheck(x,t))return;
   if(x.k==="info"){if(t>=INFO.t&&typeof x.title==="string"){INFO={title:x.title.slice(0,30),t,fun:!!x.fun};store.set("bell-title",INFO.title);if(!P.rid||t>=P.openT)setFun(INFO.fun);if(P.rid&&t>=P.openT)P.title=INFO.title;if(!joined())showTitle(P.rid?P.title:INFO.title)}return}
   if(x.k==="shut"){if(t<P.openT||t<SHUT)return;SHUT=t;if(P.rid&&store.get(JOINED_KEY)===P.rid)store.del(JOINED_KEY);P={rid:null,openT:t};renderSoon();return}   /* 새로고침 때 지난 기록을 다시 받아도 지금 대회 입장 표시는 안 지워요 */
@@ -741,6 +742,7 @@ function judgeBanner(){const J=P.jd;if(!J)return "";const me=(J.map||{})[deviceI
   const [w,c,sc]=me;const T=[["#e7f8ec","🎉 통과!",`틀린 문제 ${w}개 · 축하해요!`],["#fff4c2","🙋 패자부활 대상이에요!",`틀린 문제 ${w}개 · 진행자 안내를 기다려요`],["#fde8ea","😢 아쉽게 탈락",`틀린 문제 ${w}개 · 다음엔 꼭 다시 도전!`]][c];
   return `<div class="card pop" id="pJd" style="text-align:center;background:${T[0]};padding:14px;margin-bottom:10px"><p class="note" style="margin:0">🔔 골든벨 판정 (Q${J.n}까지)</p><p style="font:900 28px 'Noto Sans KR';margin:4px 0">${T[1]}</p><p style="margin:0;font-weight:800">${T[2]}</p>${sc!=null?`<p style="margin:6px 0 0;font:900 20px 'Noto Sans KR'">내 점수 ${sc}점</p>`:""}</div>`}
 function renderPlayer(){
+  if(!READY){show("pl");$("#pl").innerHTML=`<div style="text-align:center;padding:22vh 0"><p style="font-size:64px;margin:0" class="bell">🔔</p><p class="status">대회 정보를 불러오는 중…</p></div>`;return}
   if(!P.rid){
     show("pl");
     if(!READY){$("#pl").innerHTML=`<div style="text-align:center;padding:22vh 0"><p style="font-size:64px;margin:0" class="bell">🔔</p><p class="status">대회 정보를 불러오는 중…</p></div>`;return}
