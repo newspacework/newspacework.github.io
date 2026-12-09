@@ -362,6 +362,7 @@ body.fun .btitle.glow em{color:transparent}
 <script src="bank.js?v=20261209"></script>
 <script src="bank_ot.js?v=20261209"></script>
 <script src="bank_nt.js?v=20261209"></script>
+<script src="refs.js?v=20261209"></script>
 <script>
 {
 /* ======================= 공통 ======================= */
@@ -678,7 +679,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120933";
+const BUILD="2026120934";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
