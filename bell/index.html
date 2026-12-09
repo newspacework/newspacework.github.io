@@ -678,7 +678,7 @@ function sendJoin(){
 }
 const joined=()=>P.rid&&store.get(JOINED_KEY)===P.rid&&store.get(ME_KEY);
 /* 진행자 화면이 더 새 버전이면 학생 폰·큰 화면을 자동 새로고침 (옛 화면에 남지 않게) */
-const BUILD="2026120930";
+const BUILD="2026120933";
 function verCheck(x,t){if(!x.v||x.v<=BUILD||Date.now()-t>10*60e3)return false;
   const k="bell-upd-"+x.v;try{if(sessionStorage.getItem(k))return false;sessionStorage.setItem(k,"1")}catch(e){return false}
   location.reload();return true}
@@ -713,6 +713,10 @@ function onCtl(x,t){CTL_LAST=Date.now();
   else if(x.k==="dp"){if(Array.isArray(x.depts)&&x.depts.length){const old=P.depts;P.depts=x.depts.slice(0,60);const me=store.get(ME_KEY);
       if(me){const k=old.indexOf(me.g);if(k>=0&&P.depts[k]&&P.depts[k]!==me.g){store.set(ME_KEY,{n:me.n,g:P.depts[k]});if(Date.now()-t<15000)toast(`📢 ${UN()} 이름이 「${P.depts[k]}」(으)로 바뀌었어요`)}}}}
   else if(x.k==="rk"||x.k==="cr"){if(x.fin)return;P.rk={top:x.k==="rk"?x.top:null,dep:x.dep,i:P.lastRvI};P.showRk=true}
+  else if(x.k==="rs"){P.rr={id:x.id,who:new Set(String(x.who||"").split(",")),wn:x.wn||[],n:x.n,need:x.need,q:null,my:{},rv:{},active:true}}
+  else if(x.k==="rq"){if(P.rr&&P.rr.id===x.id){const fresh=Date.now()-t<8000;P.rr.q=x;P.rr.dl=(fresh?Date.now():t)+x.s*1000;P.rr.active=true}}
+  else if(x.k==="rrv"){if(P.rr&&P.rr.id===x.id)P.rr.rv[x.j]=x}
+  else if(x.k==="rres"){if(P.rr&&P.rr.id===x.id){if(x.stop){P.rr=null}else{P.rr.res=x;P.rr.active=false;if(P.rr.who.has(deviceId())&&Date.now()-t<15000)buzz([80,60,80])}}}
   else if(x.k==="jd"){const map={};String(x.s||"").split(",").forEach(e=>{const p=e.split(":");if(p.length>=3)map[p[0]]=[+p[1],+p[2],p[3]!=null?+p[3]:null]});P.jd={n:x.n,map};if(map[deviceId()]&&Date.now()-t<15000)buzz([60,60,60])}
   else if(x.k==="rev"){P.alive=true;if(P.phase==="rv"||P.phase==="lobby")renderSoon()}
   else if(x.k==="bye"){P.bye={msg:String(x.msg||"").slice(0,200),t};P.showRes=false;if(Date.now()-t<15000)buzz([60,60,60])}
@@ -720,7 +724,26 @@ function onCtl(x,t){CTL_LAST=Date.now();
     if(me>=0){const e=sc[me];const sameG=sc.filter(z=>z.g===e.g);P.me={rank:me+1,of:sc.length,grank:sameG.findIndex(z=>z.d===e.d)+1,gof:sameG.length,s:e.s}}}
   renderSoon();
 }
-{const _rp=renderPlayer;renderPlayer=function(){_rp();const el=$("#pl");if(!el||!READY)return;
+function renderRR(){const el=$("#pl"),R=P.rr,me=R.who.has(deviceId()),q=R.q;show("pl");
+  const okN=Object.values(R.rv).filter(v=>String(v.okd||"").split(",").includes(deviceId())).length;
+  let body="";
+  if(!q){body=me?`<p class="status" style="font-size:22px">🔥 패자부활전 도전!</p><p class="note" style="text-align:center">문제 ${R.n}개 중 <b>${R.need}개 이상</b> 맞히면 부활해서 통과예요<br>곧 문제가 나와요</p>`
+    :`<p class="status">📣 패자부활전 진행 중</p><p class="note" style="text-align:center">도전자 ${R.who.size}명: ${R.wn.map(esc).join(", ")}<br>큰 소리로 응원해 주세요! 🙌</p>`}
+  else{const j=q.j,rv=R.rv[j],my=R.my[j],left=Math.max(0,Math.ceil((R.dl-Date.now())/1000));
+    const opts=q.t==="mc"?`<div class="opts">${q.o.map((o,k)=>`<button class="opt o${k} rrA ${rv?(k===rv.cor?"pick":"dim"):my!=null?(my===k?"pick":"dim"):""}" data-a="${k}" ${!me||my!=null||rv||left<=0?"disabled":""}><b>${k+1}</b>${esc(o)}</button>`).join("")}</div>`
+      :`<div class="oxs">${["O","X"].map(v=>`<button class="ox ${v} rrA ${rv?(v===rv.cor?"pick":"dim"):my!=null?(my===v?"pick":"dim"):""}" data-a="${v}" ${!me||my!=null||rv||left<=0?"disabled":""}>${v}</button>`).join("")}</div>`;
+    const st=rv?(me?(String(rv.okd||"").split(",").includes(deviceId())?`<p class="resbig ok" style="font-size:56px">⭕ 정답!</p>`:`<p class="resbig no" style="font-size:56px">❌</p>`):`<p class="status">정답자 ${String(rv.okd||"").split(",").filter(Boolean).length}명</p>`)
+      +`<div class="ansbox"><small>정답</small>${q.t==="mc"?`${LET[rv.cor]} ${esc(rv.ans)}`:esc(rv.cor)}${rv.ref?`<small style="margin-top:4px;color:#8a5a00">📖 ${esc(rv.ref)}</small>`:""}</div>`
+      :`<p class="tleft">${left}</p>${me?(my!=null?`<p class="status">✅ 제출했어요</p>`:left<=0?`<p class="status">⏰ 시간 초과</p>`:""):`<p class="status">📣 응원 중 · 도전자 ${R.who.size}명</p>`}`;
+    body=`<div class="qhd"><span class="qno">부활 ${j+1}<small style="font-size:16px;color:var(--mut)"> / ${q.n}</small></span><span class="tag g">${TYPE_NAME[q.t]}</span></div>
+      <p class="qtext">${esc(q.tx)}${q.cd?`<span class="cand">「${esc(q.cd)}」</span>`:""}</p>${st}${opts}`}
+  el.innerHTML=`<div class="pfinal" style="animation:none">🔁 패자부활전 ${me?"· 도전 중!":"· 응원 중"}</div>${me&&q?`<p class="note" style="text-align:center;font-weight:900">맞힌 문제 ${okN} · 기준 ${R.need}개</p>`:""}${body}`;
+  el.querySelectorAll(".rrA").forEach(b=>b.addEventListener("click",()=>{if(!q||R.my[q.j]!=null||R.rv[q.j]||Date.now()>R.dl)return;const a=q.t==="mc"?+b.dataset.a:b.dataset.a;R.my[q.j]=a;buzz(30);renderPlayer();
+    post(RES,{t:"ra",r:P.rid,id:R.id,j:q.j,d:deviceId(),a}).then(ok=>{if(!ok){toast("답을 보내지 못했어요 😥 LTE로 바꿔 주세요");netWarn(true)}})}))}
+setInterval(()=>{if(P.rr&&P.rr.active&&P.rr.q&&!P.rr.rv[P.rr.q.j]&&READY){const t=$("#pl .tleft");const left=Math.max(0,Math.ceil((P.rr.dl-Date.now())/1000));if(t&&+t.textContent!==left)renderPlayer()}},250);
+{const _rp=renderPlayer;renderPlayer=function(){if(READY&&P.rr&&P.rr.active&&P.rid){renderRR();return}_rp();const el=$("#pl");if(!el||!READY)return;
+  if(P.rr&&P.rr.res&&P.rr.who.has(deviceId())&&!el.querySelector(".prr")){const win=String(P.rr.res.rv||"").split(",").includes(deviceId());
+    el.insertAdjacentHTML("afterbegin",`<div class="prr card" style="text-align:center;background:${win?"#e7f8ec":"#fde8ea"};padding:12px;margin-bottom:8px"><p style="margin:0;font:400 26px 'Black Han Sans'">${win?"🎉 부활 성공!":"😢 아쉽게 부활 실패"}</p><p class="note" style="margin:4px 0 0;font-weight:900">${win?"통과로 바뀌었어요":"그래도 끝까지 도전해서 멋졌어요!"}</p></div>`)}
   const b=judgeBanner();if(b&&!el.querySelector("#pJd"))el.insertAdjacentHTML("afterbegin",b);
   if(P.phase==="end"&&P.end&&String(P.end.gbd||"").split(",").includes(deviceId())&&!el.querySelector(".pgb"))
     el.insertAdjacentHTML("afterbegin",`<div class="pgb"><p style="font-size:46px;margin:0" class="bell">🔔</p><p style="margin:0;font:400 30px 'Black Han Sans'">골든벨을 울렸어요!</p><p style="margin:4px 0 0;font-weight:900">공개된 문제를 하나도 안 틀렸어요 👑</p></div>`);
@@ -737,7 +760,8 @@ function tickPlayer(){
 }
 /* ---------- 🔔 골든벨 판정: 끝까지 다 풀고, 틀린 개수로 통과 / 패자부활 대상 / 탈락 ---------- */
 function judgeSplit(list){const n=Object.keys(A.rvd||{}).length;const J={a:1,b:3,rv:true,...(A.jd||{})};const useRv=J.rv&&J.b>J.a;
-  const g=[[],[],[]];list.forEach(r=>{const w=Math.max(0,n-r.ok);g[w<=J.a?0:useRv&&w<=J.b?1:2].push({d:r.d,n:r.n,w,s:r.s})});return {n,J,g,useRv}}
+  const RV=new Set((A.rr&&A.rr.revived)||[]);
+  const g=[[],[],[]];list.forEach(r=>{const w=Math.max(0,n-r.ok);let c=w<=J.a?0:useRv&&w<=J.b?1:2;const rv=c===1&&RV.has(r.d);if(rv)c=0;g[c].push({d:r.d,n:rv?r.n+"🔁":r.n,w,s:r.s})});return {n,J,g,useRv}}
 function judgeCard(list){const C=A.cfg;if(!C.judge||A.phase==="lobby"||A.phase==="setup")return "";
   const {n,J,g,useRv}=judgeSplit(list);if(!n)return "";
   const box=(t,c,arr)=>`<div style="flex:1;min-width:200px;border:2px solid var(--ink);border-radius:12px;padding:10px;background:${c}"><b>${t} · ${arr.length}명</b><p class="note" style="margin:6px 0 0;max-height:22vh;overflow:auto">${arr.map(x=>`${esc(x.n)}<small>(${x.w}개·${x.s}점)</small>`).join(", ")||"-"}</p></div>`;
@@ -753,11 +777,58 @@ function judgeCard(list){const C=A.cfg;if(!C.judge||A.phase==="lobby"||A.phase==
       const same=S.n===n&&S.a===J.a&&S.b===(useRv?J.b:J.a)&&S.rv===(useRv?1:0)&&S.c.join()===g.map(x=>x.length).join();
       return `<p style="margin:4px 0;font-weight:900;color:${same?"var(--ok)":"#c0392b"}">📣 발표 상태: ✅ ${hm}에 발표함 (Q${S.n}까지 · 통과 ${S.c[0]}${S.rv?` · 부활 ${S.c[1]}`:""} · 탈락 ${S.c[2]})${same?"":" · ⚠️ 기준·결과가 바뀌었어요. 다시 발표해 주세요"}</p>`})()}
     <button class="btn" id="aJdGo" style="margin-top:10px">📣 판정 발표 (${J.dash===false?"학생 폰만 · 큰 화면은 순위 그대로":"학생 폰 · 큰 화면"})</button>
-    <p class="note">이름 옆 (○개·○점)은 틀린 개수와 점수예요. 숫자를 바꾸면 명단이 바로 바뀌고, 발표를 다시 누르면 새 기준으로 다시 알려요.</p></div>`}
-async function sendJudge(){const {list}=computeStandings();const {n,J,g,useRv}=judgeSplit(list);
-  const ok=await ask(`Q${n}까지 기준으로 발표할까요?<br>🎉 통과 ${g[0].length}명${useRv?` · 🙋 패자부활 대상 ${g[1].length}명`:""} · 😢 탈락 ${g[2].length}명`);if(!ok)return;
+    <p class="note">이름 옆 (○개·○점)은 틀린 개수와 점수예요. 숫자를 바꾸면 명단이 바로 바뀌고, 발표를 다시 누르면 새 기준으로 다시 알려요.</p>
+    ${rrPanel(useRv,g)}</div>`}
+/* ---------- 🔁 패자부활전: 대상자 폰에만 추가 문제 → 기준 이상 맞히면 통과로 ---------- */
+function rrPanel(useRv,g){const R=A.rr,C={k:3,need:3,...(A.rrCfg||{})};
+  if(!useRv&&!R)return "";
+  const head=`<div style="border-top:3px dashed var(--ink);margin-top:10px;padding-top:10px"><h3>🔁 패자부활전 <span class="note">(패자부활 대상 폰에만 추가 문제)</span></h3>`;
+  if(!R||R.phase==="done"&&!R.keep){
+    const n=g[1].filter(x=>!String(x.n).endsWith("🔁")).length;
+    const inp=k=>`<input type="number" min="1" max="5" data-rr="${k}" value="${C[k]}" style="width:60px;display:inline-block;margin:0 4px;padding:6px;text-align:center">`;
+    return head+`<p style="font-weight:900;line-height:2.2;margin:6px 0">추가 문제 ${inp("k")}개 · ${inp("need")}개 이상 맞히면 🎉 부활 (통과로)</p>
+      ${R&&R.phase==="done"?`<p class="note" style="font-weight:900;color:var(--ok)">지난 패자부활전: ${R.revived.length}명 부활</p>`:""}
+      <button class="btn dark" id="aRrStart" ${n?"":"disabled"}>🔁 패자부활전 시작 (대상 ${n}명)</button>
+      <p class="note">${A.jdSent?"":"⚠️ 먼저 판정 발표를 해 주세요 · "}대상자 폰에만 문제가 나가고, 나머지 학생 폰과 큰 화면은 응원 화면이 돼요. 문제는 이번 대회에 안 나온 문제로 뽑아요.</p></div>`}
+  const j=R.cur,q=R.qs[j],na=q?Object.keys(R.ans[j]||{}).length:0;
+  let ctl="";
+  if(R.phase==="ready"||(R.phase==="rv"&&j<R.qs.length-1))ctl=`<button class="btn" id="aRrQ">▶ 부활 문제 ${j+2} / ${R.qs.length} 내기</button>`;
+  else if(R.phase==="q"||R.phase==="cl")ctl=`<button class="btn" id="aRrRv" ${R.phase==="q"?"":""}>📣 정답 공개 <small>(제출 ${na}/${R.who.length})</small></button>`;
+  else if(R.phase==="rv")ctl=`<button class="btn" id="aRrRes">🎉 부활 결과 발표</button>`;
+  else if(R.phase==="done")ctl=`<p style="font-weight:900;color:var(--ok)">✅ 발표 끝 · ${R.revived.length}명 부활 → 판정에 통과(🔁)로 반영했어요</p>`;
+  const sc=R.who.map(d=>{const c=R.qs.reduce((t,_,jj)=>t+(R.ok[jj]&&R.ok[jj].includes(d)?1:0),0);return [R.names[d]||"?",c]}).sort((a,b)=>b[1]-a[1]);
+  return head+`<p style="margin:4px 0;font-weight:900">도전자 ${R.who.length}명 · 기준 ${R.need}/${R.qs.length}개 · ${R.phase==="q"?`⏳ 문제 ${j+1} 푸는 중`:R.phase==="cl"?`⏰ 문제 ${j+1} 마감`:R.phase==="rv"?`문제 ${j+1} 공개됨`:R.phase==="ready"?"시작 대기":"끝"}</p>
+    ${q?`<div class="keyans" style="cursor:default"><small>Q${j+1}</small> ${esc(q.tx)}${q.cd?` <b>「${esc(q.cd)}」</b>`:""}<br><span>정답: ${q.t==="mc"?`${LET[q.cor]} ${esc(q.o[q.cor])}`:q.ox}</span></div>`:""}
+    <p class="note">${sc.map(([n,c])=>`${esc(n)} <b>${c}</b>`).join(" · ")}</p>${ctl}
+    ${R.phase!=="done"?`<button class="mini" id="aRrStop" style="margin-top:6px">패자부활전 그만두기</button>`:""}</div>`}
+function rrPick(k){const used=new Set(A.deck.map(q=>q.src));const books=new Set(A.deck.map(q=>q.c));
+  let pool=ITEMS.filter(it=>!used.has(it.id)&&(it.k==="M"||it.k==="O")&&books.has(it.cat));if(pool.length<k)pool=ITEMS.filter(it=>!used.has(it.id)&&(it.k==="M"||it.k==="O"));
+  return shuffle(pool.slice()).slice(0,k).map(it=>{const q=it.k==="O"?mkOX(it):mkMC(it);q.s=q.t==="mc"?A.cfg.secMC:A.cfg.secOX;return q})}
+async function rrStart(){const {list}=computeStandings();const {g}=judgeSplit(list);const tg=g[1].filter(x=>!String(x.n).endsWith("🔁"));if(!tg.length)return;
+  const C={k:3,need:3,...(A.rrCfg||{})};
+  if(!await ask(`패자부활전을 시작할까요?<br>도전자 ${tg.length}명 · 추가 문제 ${C.k}개 · ${C.need}개 이상 맞히면 부활`,"🔁 시작"))return;
+  const qs=rrPick(C.k);if(!qs.length){toast("뽑을 문제가 없어요");return}
+  const prev=(A.rr&&A.rr.revived)||[];
+  A.rr={phase:"ready",cur:-1,qs,need:Math.min(C.need,qs.length),who:tg.map(x=>x.d),names:Object.fromEntries(tg.map(x=>[x.d,x.n])),ans:{},ok:{},revived:prev,id:newId()};saveA();
+  await ctl({k:"rs",r:A.rid,id:A.rr.id,who:A.rr.who.join(","),wn:tg.map(x=>x.n).slice(0,60),n:qs.length,need:A.rr.need,sfx:A.cfg.sfx!==false?1:0});renderAdmin(true)}
+async function rrSendQ(){const R=A.rr;if(!R)return;const j=R.cur+1,q=R.qs[j];if(!q)return;R.cur=j;R.phase="q";R.ans[j]={};saveA();renderAdmin(true);
+  await ctl({k:"rq",r:A.rid,id:R.id,j,n:R.qs.length,t:q.t,tx:q.tx,cd:q.cd,o:q.t==="mc"?q.o:undefined,s:q.s,sfx:A.cfg.sfx!==false?1:0});
+  clearTimeout(R._t);R._t=setTimeout(()=>{if(A.rr&&A.rr.cur===j&&A.rr.phase==="q"){A.rr.phase="cl";saveA();renderAdmin(true)}},(q.s+3)*1000)}
+async function rrReveal(){const R=A.rr;if(!R)return;const j=R.cur,q=R.qs[j];const cor=q.t==="mc"?q.cor:q.ox;
+  R.ok[j]=Object.entries(R.ans[j]||{}).filter(([d,a])=>a===cor).map(([d])=>d);R.phase="rv";saveA();renderAdmin(true);
+  await ctl({k:"rrv",r:A.rid,id:R.id,j,cor,ans:q.t==="mc"?q.o[q.cor]:q.ox,okd:R.ok[j].join(","),na:Object.keys(R.ans[j]||{}).length,ref:refOf(q)||undefined,sfx:A.cfg.sfx!==false?1:0})}
+async function rrResult(){const R=A.rr;if(!R)return;
+  const win=R.who.filter(d=>R.qs.reduce((t,_,j)=>t+(R.ok[j]&&R.ok[j].includes(d)?1:0),0)>=R.need);
+  if(!await ask(`부활 결과를 발표할까요?<br>🎉 부활 ${win.length}명 / 도전 ${R.who.length}명<br><small class="note">부활한 학생은 판정에서 통과(🔁)로 바뀌고, 판정을 다시 발표해요</small>`,"🎉 발표"))return;
+  R.revived=[...new Set([...(R.revived||[]),...win])];R.phase="done";saveA();
+  await ctl({k:"rres",r:A.rid,id:R.id,rv:win.join(","),rn:win.map(d=>R.names[d]).slice(0,60),n:R.who.length,sfx:A.cfg.sfx!==false?1:0});
+  await sendJudge(true,true);renderAdmin(true)}   /* 폰 판정만 새로 · 큰 화면은 부활 결과 화면 유지 */
+async function rrStop(){const R=A.rr;if(!R)return;if(!await ask("패자부활전을 그만둘까요?<br><small class='note'>지금까지 결과는 반영하지 않아요</small>","그만두기"))return;
+  const prev=R.revived||[];A.rr={phase:"done",revived:prev,qs:[],who:[],keep:false};saveA();await ctl({k:"rres",r:A.rid,id:R.id,rv:"",rn:[],n:0,stop:1});renderAdmin(true)}
+async function sendJudge(skip,phonesOnly){const {list}=computeStandings();const {n,J,g,useRv}=judgeSplit(list);
+  const ok=skip===true||await ask(`Q${n}까지 기준으로 발표할까요?<br>🎉 통과 ${g[0].length}명${useRv?` · 🙋 패자부활 대상 ${g[1].length}명`:""} · 😢 탈락 ${g[2].length}명`);if(!ok)return;
   const s=g.map((arr,c)=>arr.map(x=>x.d+":"+x.w+":"+c+":"+x.s).join(",")).filter(Boolean).join(",");
-  if(await ctl({k:"jd",r:A.rid,n,a:J.a,b:useRv?J.b:J.a,rv:useRv?1:0,nb:J.dash===false?1:undefined,s,pn:g[0].map(x=>[x.n,x.s,x.w]).slice(0,60),rn:g[1].map(x=>[x.n,x.s,x.w]).slice(0,60),on:g[2].length})){A.jdSent={t:Date.now(),n,a:J.a,b:useRv?J.b:J.a,rv:useRv?1:0,c:g.map(x=>x.length)};saveA();renderAdmin(true);toast("📣 판정을 발표했어요")}}
+  if(await ctl({k:"jd",r:A.rid,n,a:J.a,b:useRv?J.b:J.a,rv:useRv?1:0,nb:J.dash===false||phonesOnly?1:undefined,s,pn:g[0].map(x=>[x.n,x.s,x.w]).slice(0,60),rn:g[1].map(x=>[x.n,x.s,x.w]).slice(0,60),on:g[2].length})){A.jdSent={t:Date.now(),n,a:J.a,b:useRv?J.b:J.a,rv:useRv?1:0,c:g.map(x=>x.length)};saveA();renderAdmin(true);toast("📣 판정을 발표했어요")}}
 function judgeBanner(){const J=P.jd;if(!J)return "";const me=(J.map||{})[deviceId()];if(!me)return "";
   const [w,c,sc]=me;const T=[["#e7f8ec","🎉 통과!",`틀린 문제 ${w}개 · 축하해요!`],["#fff4c2","🙋 패자부활 대상이에요!",`틀린 문제 ${w}개 · 진행자 안내를 기다려요`],["#fde8ea","😢 아쉽게 탈락",`틀린 문제 ${w}개 · 다음엔 꼭 다시 도전!`]][c];
   return `<div class="card pop" id="pJd" style="text-align:center;background:${T[0]};padding:14px;margin-bottom:10px"><p class="note" style="margin:0">🔔 골든벨 판정 (Q${J.n}까지)</p><p style="font:900 28px 'Noto Sans KR';margin:4px 0">${T[1]}</p><p style="margin:0;font-weight:800">${T[2]}</p>${sc!=null?`<p style="margin:6px 0 0;font:900 20px 'Noto Sans KR'">내 점수 ${sc}점</p>`:""}</div>`}
@@ -978,6 +1049,10 @@ function onRes(x,t){
   if(x.t==="j"){let n=String(x.n||"").slice(0,10);if(!n)return;let g=Math.max(0,Math.min(59,+x.g||0));const old=L.players.get(d);
     const e=A.edits&&A.edits[d];if(e&&e.t>t){n=e.n;g=e.g}   /* 진행자가 고친 이름·반이 우선 */
     L.players.set(d,{n,g,jt:old?old.jt:t});aRenderSoon();return}
+  if(x.t==="ra"){const R=A.rr;if(!R||x.id!==R.id||R.phase!=="q"&&R.phase!=="cl")return;const j=+x.j;if(j!==R.cur||!R.who.includes(d))return;
+    const q=R.qs[j];let a=x.a;if(q.t==="mc"){a=+a;if(!(a>=0&&a<4))return}else if(a!=="O"&&a!=="X")return;
+    R.ans[j]=R.ans[j]||{};if(d in R.ans[j])return;R.ans[j][d]=a;saveA();aRenderSoon();
+    if(R.who.every(dd=>dd in R.ans[j])&&R.phase==="q"){R.phase="cl";saveA();aRenderSoon()}return}
   if(x.t==="a"){const i=+x.i;if(!(i>=0&&i<A.deck.length))return;
     if(!L.ans.has(i))L.ans.set(i,new Map());const m=L.ans.get(i);if(m.has(d))return;
     const q=A.deck[i];let a=x.a;if(q.t==="mc"){a=+a;if(!(a>=0&&a<4))return}else if(q.t==="ox"){if(a!=="O"&&a!=="X")return}else a=String(a||"").slice(0,30);
@@ -1739,7 +1814,9 @@ function renderRun(el){
   on("#aStart",()=>sendQ(0));on("#aSend",()=>sendQ(A.cur));on("#aClose",closeQ);on("#aReveal",revealQ);on("#aRank",showRank);on("#aRevive",revive);on("#aEnd",endContest);on("#aStop",endEarly);
   on("#aNext",()=>sendQ(A.cur+1));
   on("#aReEnd",()=>{A.phase="run";endContest()});on("#aSaveGh",saveToGh);on("#aPoll",()=>pollRes(true));on("#aShut",shutAll);on("#aBye",sendBye);on("#aDash",()=>sendDash(buildRec(computeStandings().list,"done")));
-  on("#aJdGo",sendJudge);
+  on("#aJdGo",()=>sendJudge());
+  on("#aRrStart",rrStart);on("#aRrQ",rrSendQ);on("#aRrRv",rrReveal);on("#aRrRes",rrResult);on("#aRrStop",rrStop);
+  el.querySelectorAll("[data-rr]").forEach(i=>i.addEventListener("change",()=>{A.rrCfg={k:3,need:3,...(A.rrCfg||{})};A.rrCfg[i.dataset.rr]=Math.max(1,Math.min(5,parseInt(i.value,10)||1));if(A.rrCfg.need>A.rrCfg.k)A.rrCfg.need=A.rrCfg.k;saveA();renderAdmin(true)}));
   on("#aJdDash",()=>{A.jd={a:1,b:3,rv:true,...(A.jd||{})};A.jd.dash=$("#aJdDash").checked;saveA();renderAdmin(true);
     if(A.jd.dash===false&&A.phase==="end")toast("큰 화면은 📺 대시보드를 다시 누르면 순위로 돌아와요")});
   el.querySelectorAll("[data-jd]").forEach(i=>i.addEventListener("change",()=>{A.jd={a:1,b:3,rv:true,...(A.jd||{})};A.jd[i.dataset.jd]=Math.max(0,parseInt(i.value,10)||0);saveA();renderAdmin(true)}));
@@ -1844,7 +1921,7 @@ const SFX={ctx:null,on:false,
   fan(){[523,659,784,1046].forEach((f,k)=>this.tone(f,k===3?.7:.18,"triangle",.28,k*.16))},
   goldenBell(){for(let k=0;k<3;k++)this.bell(k*.7)}};
 function sndBtn(){if(SFX.on||!B.sfx||$("#bSnd"))return;const b=document.createElement("button");b.id="bSnd";b.textContent="🔇 소리 켜기 (한 번 눌러 주세요)";
-  b.style.cssText="position:fixed;left:2vw;bottom:5vh;z-index:40;font:900 2.4vh 'Noto Sans KR';padding:1.2vh 1.6vw;border-radius:1.4vh;border:3px solid var(--gold);background:#1c1d3f;color:#fff;cursor:pointer";
+  b.style.cssText="position:fixed;right:2vw;top:7vh;z-index:40;font:900 2.4vh 'Noto Sans KR';padding:1.2vh 1.6vw;border-radius:1.4vh;border:3px solid var(--gold);background:#1c1d3f;color:#fff;cursor:pointer";
   b.addEventListener("click",e=>{e.stopPropagation();SFX.unlock()});document.body.appendChild(b)}
 document.addEventListener("click",()=>{if(location.hash.startsWith("#board")&&!SFX.on)SFX.unlock()},true);
 
@@ -1884,24 +1961,31 @@ function onBoardCtl(x,t){B_LAST=Date.now();
   else if(x.k==="rv"){if(B.q&&x.i===B.q.i){B.rv=x;B.closed=true;B.view="rv"}}
   else if(x.k==="rk"){B.rk=x;B.view="rk"}
   else if(x.k==="jd"){if(x.nb){B.jd=null}else{B.jd=x;B.view="jd"}}
+  else if(x.k==="rs"){B.rr={id:x.id,wn:x.wn||[],nw:String(x.who||"").split(",").filter(Boolean).length,n:x.n,need:x.need,q:null,rv:null,res:null,ans:new Set()};B.view="rr"}
+  else if(x.k==="rq"){if(B.rr&&B.rr.id===x.id){const fresh=Date.now()-t<8000;B.rr.q=x;B.rr.rv=null;B.rr.ans=new Set();B.rr.dl=(fresh?Date.now():t)+x.s*1000;B.tickS=null;B.view="rr"}}
+  else if(x.k==="rrv"){if(B.rr&&B.rr.id===x.id){B.rr.rv=x;B.view="rr"}}
+  else if(x.k==="rres"){if(B.rr&&B.rr.id===x.id){if(x.stop){B.rr=null;if(B.view==="rr")B.view=B.end?"end":"lobby"}else{B.rr.res=x;B.rr.q=null;B.view="rr";B.rrC=Date.now()-t<30000}}}
   else if(x.k==="cr"){B.cr=x;B.view="cr";B.crFresh=Date.now()-t<60000}
   else if(x.k==="vw"){if(x.v==="end"&&B.end){B.view="end";B.endFresh=false}}
   else if(x.k==="ed"){const j=B.joins.get(x.d);if(j){j.n=String(x.n||j.n).slice(0,10);j.g=+x.g||0}}
   else if(x.k==="dp"){if(Array.isArray(x.depts)&&x.depts.length)B.depts=x.depts.slice(0,60)}
   else if(x.k==="rev"){B.view=B.view==="rv"?"rv":B.view;B.revived=Date.now()}
   else if(x.k==="end"){B.end=x;B.view="end";B.endFresh=Date.now()-t<60000}
-  if("q rv rk cr vw end".split(" ").includes(x.k)||(x.k==="jd"&&!x.nb))B.vt=t;
+  if("q rv rk cr vw end rs rq rrv rres".split(" ").includes(x.k)||(x.k==="jd"&&!x.nb))B.vt=t;
   if(x.sfx!=null)B.sfx=!!x.sfx;sndBtn();
-  if(B.sfx&&Date.now()-t<6000){if(x.k==="q"){if(x.i===x.n-1)SFX.bell();else SFX.q()}else if(x.k==="rv")SFX.rv();else if(x.k==="end"){SFX.fan();if((x.gb||[]).length)setTimeout(()=>SFX.goldenBell(),900)}else if(x.k==="cr"||x.k==="jd")SFX.fan()}
+  if(B.sfx&&Date.now()-t<6000){if(x.k==="q"){if(x.i===x.n-1)SFX.bell();else SFX.q()}else if(x.k==="rv")SFX.rv();else if(x.k==="end"){SFX.fan();if((x.gb||[]).length)setTimeout(()=>SFX.goldenBell(),900)}else if(x.k==="cr"||x.k==="jd")SFX.fan();else if(x.k==="rq")SFX.q();else if(x.k==="rrv")SFX.rv();else if(x.k==="rres"&&!x.stop){SFX.fan();if((x.rn||[]).length)setTimeout(()=>SFX.goldenBell(),700)}}
   bSoon();
 }
 function onBoardRes(x,t){
   if(x.r!==B.rid||typeof x.d!=="string")return;
   if(x.t==="j"){B.joins.set(x.d,{n:String(x.n||"").slice(0,10),g:+x.g||0});if(Date.now()-t<10000){B.newest=x.d;B.newAt=Date.now()}if(B.view==="lobby")bSoon()}
+  else if(x.t==="ra"){if(B.rr&&x.id===B.rr.id&&B.rr.q&&+x.j===B.rr.q.j){B.rr.ans.add(x.d);const e=$("#bRrNa");if(e)e.textContent=B.rr.ans.size}}
   else if(x.t==="a"){const i=+x.i;if(!B.ans.has(i))B.ans.set(i,new Set());B.ans.get(i).add(x.d);if(B.view==="q"){const el=$("#bNa");if(el)el.textContent=B.ans.get(i).size;const w=$("#bWait");if(w)w.innerHTML=boardWait(i)}}
 }
 let brq=0;function bSoon(){if(brq)return;brq=requestAnimationFrame(()=>{brq=0;renderBoard()})}
 function boardTick(){
+  if(B.view==="rr"&&B.rr&&B.rr.q&&!B.rr.rv){const left=B.rr.dl-Date.now(),tl=$("#bTl");if(!tl)return;tl.textContent=Math.max(0,Math.ceil(left/1000));$("#bTb").style.width=Math.max(0,left/(B.rr.q.s*1000)*100)+"%";
+    const sec=Math.ceil(left/1000);if(B.sfx&&sec<=5&&sec>=1&&B.tickS!==sec){B.tickS=sec;SFX.tick(sec===1)}return}
   if(B.view!=="q"||!B.q)return;const left=B.dl-Date.now();
   const tl=$("#bTl");if(!tl)return;
   if(left<=0&&!B.closed){B.closed=true;if(B.sfx)SFX.close();renderBoard();return}
@@ -1982,6 +2066,24 @@ function renderBoard(){
       ${rest?`<div class="bdepts" style="justify-content:center;font-size:2.8vh">${rest}</div>`:""}${bFoot()}</div>`;
     if(R.fin&&B.crFresh)confetti();return;
   }
+  if(B.view==="rr"&&B.rr){const R=B.rr,q=R.q;
+    const top=`<p class="btitle glow" style="text-align:center">🔁 패자부활전</p>`;
+    if(R.res){const rn=R.res.rn||[];el.innerHTML=`<div class="bwrap">${head}${top}<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3vh">
+      <p style="margin:0;font:400 8vh 'Black Han Sans';color:${rn.length?"var(--gold)":"#ff8a8a"}">${rn.length?`🎉 부활 ${rn.length}명!`:"😢 이번엔 부활한 사람이 없어요"}</p>
+      <p style="margin:0;font:900 4.4vh/1.6 'Noto Sans KR';text-align:center;max-width:80vw">${rn.map(esc).join(" · ")}</p><p class="bex">도전 ${R.res.n}명 · 부활한 사람은 통과로 바뀌어요</p></div>${bFoot()}</div>`;
+      if(R.rrC){R.rrC=false;confetti()}return}
+    if(!q){el.innerHTML=`<div class="bwrap">${head}${top}<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2.4vh">
+      <p style="margin:0;font:900 3.6vh 'Noto Sans KR';color:#c9c6ff">문제 ${R.n}개 중 <b style="color:var(--gold)">${R.need}개 이상</b> 맞히면 부활!</p>
+      <p style="margin:0;font:400 6vh 'Black Han Sans';color:#fff">도전자 ${R.nw}명</p><p style="margin:0;font:900 3.4vh/1.7 'Noto Sans KR';text-align:center;max-width:84vw">${R.wn.map(esc).join(" · ")}</p>
+      <p class="bex" style="font-size:3.4vh">📣 다 같이 응원해 주세요!</p></div>${bFoot()}</div>`;return}
+    const rv=R.rv;
+    const area=q.t==="mc"?`<div class="bopts">${q.o.map((o,k)=>`<div class="bopt o${k} ${rv?(k===rv.cor?"win":"dim"):""}"><b>${k+1}</b>${esc(o)}</div>`).join("")}</div>`
+      :`<div class="boxs"><div class="box O ${rv&&rv.cor!=="O"?"dim":""}">O</div><div class="box X ${rv&&rv.cor!=="X"?"dim":""}">X</div></div>`;
+    el.innerHTML=`<div class="bwrap"><div class="btop"><span style="font:400 5vh 'Black Han Sans';color:#fff">🔁 부활 ${q.j+1} <small style="font-size:3vh;color:#8d8bc7">/ ${q.n}</small></span><span>도전자 ${R.nw}명 · 기준 ${R.need}개</span></div>
+      <p class="bq">${esc(q.tx)}${q.cd?`<span class="cand">「${esc(q.cd)}」</span>`:""}</p>${area}
+      ${rv?`<p class="bex" style="font-size:3.6vh">정답자 <b style="color:var(--gold)">${String(rv.okd||"").split(",").filter(Boolean).length}</b>명 / 도전 ${R.nw}명${rv.ref?` · 📖 ${esc(rv.ref)}`:""}</p>`
+        :`<div class="bbar" id="bBar"><span class="tl" id="bTl">${q.s}</span><div class="tb"><i id="bTb"></i></div><span class="sub">제출 <b id="bRrNa">${R.ans.size}</b> / ${R.nw}명</span></div>`}${bFoot()}</div>`;
+    boardTick();return}
   if(B.view==="jd"&&B.jd){const J=B.jd;
     const col=(t,c,arr,extra)=>`<div style="background:rgba(255,255,255,.06);border:3px solid ${c};border-radius:2vh;padding:2vh 1.6vw;min-height:0;overflow:hidden"><h2 class="bdh" style="color:${c}">${t} <small>${extra}</small></h2>${arr.length?`<div class="brank bsm" style="gap:.6vh">${arr.map((r,k)=>Array.isArray(r)?`<div style="padding:.5vh 1vw;font-size:2.8vh"><b style="font-size:3vh">${k+1}</b><span>${esc(r[0])}<em>틀림 ${r[2]}개</em></span><span class="s" style="font-size:3vh">${r[1]}점</span></div>`:`<div style="padding:.5vh 1vw;font-size:2.8vh"><span>${esc(r)}</span></div>`).join("")}</div>`:`<p class="bex">-</p>`}</div>`;
     el.innerHTML=`<div class="bwrap">${head}<p class="btitle glow" style="text-align:center">🔔 골든벨 판정 <small style="font-size:.5em;color:#c9c6ff">(Q${J.n}까지)</small></p>
