@@ -12,8 +12,16 @@
   --race:#e9ff3b;--mole:#ffb547;--quiz:#b9a4ff;--tug:#6ee7b7;--ten:#7dd3fc;--beat:#ff8fd8}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans KR",system-ui,sans-serif}
-body{min-height:100vh;background:var(--bg) url("bg.jpg") center/cover no-repeat fixed}
-section,.how{background:rgba(42,45,52,.82)!important;backdrop-filter:blur(2px)}
+/* 배경: 성경 골든벨 큰 화면과 같은 보라·남색 흐르는 그라데이션 + 떠오르는 이모지 */
+body{min-height:100vh;position:relative;background:linear-gradient(125deg,#1b0f4d,#4a1170 35%,#0f2a6b 70%,#1b0f4d) fixed;background-size:300% 300%;animation:bgmove 18s ease-in-out infinite}
+@keyframes bgmove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+body>*:not(.floaty){position:relative;z-index:1}
+.floaty{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.floaty span{position:absolute;bottom:-10vh;opacity:.22;animation:floatup linear infinite}
+@keyframes floatup{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(-120vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){body,.floaty span{animation:none}}
+section,.how{background:rgba(20,16,60,.62)!important;border-color:rgba(255,255,255,.16)!important;backdrop-filter:blur(3px)}
+td{background:rgba(255,255,255,.07)!important}tr.r1 td{background:rgba(255,210,63,.18)!important}
 header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:clamp(12px,1.6vw,22px) clamp(16px,2.4vw,36px);background:linear-gradient(90deg,var(--race),var(--mole),var(--quiz),var(--tug),var(--ten),var(--beat));color:#141414;border-bottom:6px solid #000}
 h1{font:400 clamp(30px,3.6vw,56px)/1.05 "Black Han Sans",sans-serif;margin:0}
 h1 em{font-style:normal;color:var(--pink)}
@@ -301,5 +309,8 @@ render();
 }
 </script>
 <script src="../grp.js?v=20261209j"></script>
+<script>(function(){const f=document.createElement("div");f.className="floaty";f.setAttribute("aria-hidden","true");const em=["🏆","🏎️","🔨","📖","🔥","🎯","✨","⭐","🎉","👑"];
+for(let k=0;k<18;k++){const e=document.createElement("span");e.textContent=em[k%em.length];e.style.left=(Math.random()*96)+"vw";e.style.animationDuration=(14+Math.random()*16)+"s";e.style.animationDelay=(-Math.random()*25)+"s";e.style.fontSize=(3+Math.random()*4)+"vh";f.appendChild(e)}
+document.body.prepend(f)})();</script>
 </body>
 </html>
