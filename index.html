@@ -184,7 +184,7 @@ footer small{display:block;font:700 12px "Noto Sans KR",sans-serif}
 @media (prefers-reduced-motion:reduce){.float,.stand .m{animation:none}.ev,.ev .go b{transition:none}}
 </style>
 <script>/* 첫 화면 깜빡임 방지: PIN 통과 여부·리듬 숨김을 그리기 전에 적용 */
-(function(){var h=document.documentElement;h.classList.add("nobeat");try{var gm=JSON.parse(localStorage.getItem("grp-mode")||"null");if(gm&&gm.m==="solo")h.classList.add("solo")}catch(e){}try{if(localStorage.getItem("nsw-host-ok")==="7777")h.classList.add("hok")}catch(e){}})();</script>
+(function(){var h=document.documentElement;h.classList.add("nobeat");try{var gm=JSON.parse(localStorage.getItem("grp-mode")||"null");if(gm&&gm.m==="solo")h.classList.add("solo")}catch(e){}try{localStorage.removeItem("nsw-host-ok");if(sessionStorage.getItem("nsw-host-ok")==="7777")h.classList.add("hok")}catch(e){}})();</script>
 <style>html.hok .gate{display:none}
 html.nobeat .bt,html.nobeat .b6{display:none!important}html:not(.nobeat) .b5{display:none!important}
 html.solo .tmo{display:none!important}html:not(.solo) .soo{display:none!important}
@@ -334,7 +334,7 @@ html:not(.gmr) [data-u],html:not(.gmr) #gmKick,html:not(.gmr) #gmVs,html:not(.gm
   <div class="modal" id="qrModal" role="dialog" aria-modal="true">
   <div class="mcard"><p class="mno" id="mNo"></p><h3 id="mTitle"></h3><div class="mqr" id="mQr"></div><p class="murl" id="mUrl"></p><p class="mhint" data-u="📷 폰 카메라로 찍고 · 이름과 조(숫자) 쓰고 · 입장하기!|📷 폰 카메라로 찍고 · 이름 쓰고 학년·반 고르고 · 입장하기!|📷 폰 카메라로 찍고 · 이름 쓰고 · 입장하기!"></p><button class="act" id="mClose">닫기 ✕</button></div>
 </div>
-<footer>폰 들고 모여라! 스피드 게임 올림픽</footer>
+<footer>폰 들고 모여라! 스피드 게임 올림픽<small><a href="#" id="gLock" style="color:inherit">🔒 진행자 화면 잠그기</a></small></footer>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -345,10 +345,12 @@ const NAMES={race:["종목 1","1분 챌린지 레이스",2],mole:["종목 2","�
 const base=location.origin+location.pathname.replace(/index\.html$/,"");
 /* PIN 잠금 */
 const OK="nsw-host-ok";
-let ok=false;try{ok=localStorage.getItem(OK)===PIN}catch(e){}
+/* 들어올 때마다 PIN — 같은 탭에서 새로고침(F5)만 했을 때는 그대로 (탭·창을 닫으면 다시 잠겨요) */
+let ok=false;try{ok=sessionStorage.getItem(OK)===PIN}catch(e){}
 if(ok)$("#gate").classList.add("off");else $("#gPin").focus();
 const open=()=>{if($("#gPin").value!==PIN){$("#gMsg").textContent="PIN이 달라요";$(".gcard").classList.add("shake");setTimeout(()=>$(".gcard").classList.remove("shake"),300);$("#gPin").select();return}
-  try{localStorage.setItem(OK,PIN)}catch(e){}$("#gate").classList.add("off")};
+  try{sessionStorage.setItem(OK,PIN)}catch(e){}$("#gPin").value="";$("#gMsg").textContent="학생은 진행자가 보여 주는 QR로 입장해요.";$("#gate").classList.add("off");document.documentElement.classList.add("hok")};
+$("#gLock").addEventListener("click",e=>{e.preventDefault();try{sessionStorage.removeItem(OK)}catch(x){}document.documentElement.classList.remove("hok");$("#qrModal").classList.remove("on");$("#gate").classList.remove("off");$("#gPin").focus()});
 $("#gOk").addEventListener("click",open);$("#gPin").addEventListener("keydown",e=>{if(e.key==="Enter")open()});
 /* 종목 입장 QR 크게 */
 function showQr(g){
