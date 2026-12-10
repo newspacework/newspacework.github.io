@@ -191,7 +191,7 @@ html.solo .tmo{display:none!important}html:not(.solo) .soo{display:none!importan
 html:not(.gmr) [data-u],html:not(.gmr) #gmKick,html:not(.gmr) #gmVs,html:not(.gmr) #gmVsI,html:not(.gmr) #gmAw,html:not(.gmr) #gmStep{visibility:hidden}</style>
 </head>
 <body>
-<div class="gate" id="gate"><div class="gcard"><span class="kicker">🔐 진행자 전용</span><h3>스피드 게임 올림픽<br>진행자 안내 화면</h3><input id="gPin" type="password" inputmode="numeric" autocomplete="off" placeholder="진행자 PIN"><button class="act qrbtn" id="gOk">열기</button><p class="note" id="gMsg">학생은 진행자가 보여 주는 QR로 입장해요.</p></div></div>
+<div class="gate" id="gate"><div class="gcard"><span class="kicker">🔐 진행자 전용</span><h3>스피드 게임 올림픽<br>진행자 안내 화면</h3><input id="gPin" type="password" inputmode="numeric" autocomplete="off" placeholder="진행자 PIN"><button class="act qrbtn" id="gOk">열기</button><p class="note" id="gMsg">참가자는 진행자가 보여 주는 QR로 입장해요.</p></div></div>
 
 <div class="flags" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
@@ -349,7 +349,7 @@ const OK="nsw-host-ok";
 let ok=false;try{ok=sessionStorage.getItem(OK)===PIN}catch(e){}
 if(ok)$("#gate").classList.add("off");else $("#gPin").focus();
 const open=()=>{if($("#gPin").value!==PIN){$("#gMsg").textContent="PIN이 달라요";$(".gcard").classList.add("shake");setTimeout(()=>$(".gcard").classList.remove("shake"),300);$("#gPin").select();return}
-  try{sessionStorage.setItem(OK,PIN)}catch(e){}$("#gPin").value="";$("#gMsg").textContent="학생은 진행자가 보여 주는 QR로 입장해요.";$("#gate").classList.add("off");document.documentElement.classList.add("hok")};
+  try{sessionStorage.setItem(OK,PIN)}catch(e){}$("#gPin").value="";$("#gMsg").textContent="참가자는 진행자가 보여 주는 QR로 입장해요.";$("#gate").classList.add("off");document.documentElement.classList.add("hok")};
 $("#gLock").addEventListener("click",e=>{e.preventDefault();try{sessionStorage.removeItem(OK)}catch(x){}document.documentElement.classList.remove("hok");$("#qrModal").classList.remove("on");$("#gate").classList.remove("off");$("#gPin").focus()});
 $("#gOk").addEventListener("click",open);$("#gPin").addEventListener("keydown",e=>{if(e.key==="Enter")open()});
 /* 종목 입장 QR 크게 */
